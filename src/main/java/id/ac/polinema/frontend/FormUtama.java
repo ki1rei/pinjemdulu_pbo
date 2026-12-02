@@ -1,0 +1,172 @@
+package id.ac.polinema.frontend;
+
+import id.ac.polinema.backend.Pengguna;
+import java.awt.BorderLayout;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import java.awt.CardLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+
+public class FormUtama extends JFrame {
+    private final Pengguna pengguna;
+    private final JPanel panelKonten;
+    private final CardLayout cardLayout;
+
+    private static final String HALAMAN_DASHBOARD = "dashboard";
+    private static final String HALAMAN_KELOLA_PENGGUNA = "kelolaPengguna";
+    private static final String HALAMAN_TAMBAH_BARANG = "tambahBarang";
+
+    public FormUtama(Pengguna pengguna) {
+        this.pengguna = pengguna;
+
+        setTitle("PinjemDulu");
+        setSize(1200, 700);
+        setMinimumSize(new Dimension(1050, 650));
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        // Sidebar statis: semua menu form yang sudah tersedia ditampilkan.
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setPreferredSize(new Dimension(230, 0));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
+
+        JLabel lblJudul = new JLabel("PINJEMDULU");
+        lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+        sidebar.add(lblJudul);
+        sidebar.add(Box.createVerticalStrut(25));
+
+        JButton btnDashboard = buatTombolMenu("Dashboard");
+        JButton btnKelolaPengguna = buatTombolMenu("Kelola Pengguna");
+        JButton btnTambahBarang = buatTombolMenu("Tambah Barang");
+        JButton btnKeluar = buatTombolMenu("Keluar");
+
+        sidebar.add(btnDashboard);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(btnKelolaPengguna);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(btnTambahBarang);
+        sidebar.add(Box.createVerticalGlue());
+        sidebar.add(btnKeluar);
+
+        // Area konten menggunakan CardLayout agar form berganti di jendela yang sama.
+        cardLayout = new CardLayout();
+        panelKonten = new JPanel(cardLayout);
+        panelKonten.add(buatPanelDashboard(), HALAMAN_DASHBOARD);
+
+        btnDashboard.addActionListener(e ->
+                cardLayout.show(panelKonten, HALAMAN_DASHBOARD));
+        btnKelolaPengguna.addActionListener(e -> bukaKelolaPengguna());
+        btnTambahBarang.addActionListener(e -> bukaTambahBarang());
+        btnKeluar.addActionListener(e -> keluarAplikasi());
+
+        add(sidebar, BorderLayout.WEST);
+        add(panelKonten, BorderLayout.CENTER);
+
+        cardLayout.show(panelKonten, HALAMAN_DASHBOARD);
+    }
+
+    private JButton buatTombolMenu(String teks) {
+        JButton tombol = new JButton(teks);
+        tombol.setAlignmentX(Component.LEFT_ALIGNMENT);
+        tombol.setHorizontalAlignment(JButton.LEFT);
+        tombol.setPreferredSize(new Dimension(200, 36));
+        tombol.setMaximumSize(new Dimension(200, 36));
+        return tombol;
+    }
+
+    private JPanel buatPanelDashboard() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+
+        JLabel lblJudul = new JLabel("Dashboard");
+        JLabel lblSelamatDatang = new JLabel("Selamat datang, " + pengguna.getNama());
+        JLabel lblNim = new JLabel("NIM: " + pengguna.getNim());
+        JLabel lblRole = new JLabel("Role: " + pengguna.getRole());
+        JLabel lblOrganisasi = new JLabel("Organisasi: " + pengguna.getOrganisasi());
+
+        panel.add(lblJudul);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(lblSelamatDatang);
+        panel.add(Box.createVerticalStrut(8));
+        panel.add(lblNim);
+        panel.add(Box.createVerticalStrut(8));
+        panel.add(lblRole);
+        panel.add(Box.createVerticalStrut(8));
+        panel.add(lblOrganisasi);
+
+        return panel;
+    }
+
+    private void bukaKelolaPengguna() {
+        if (!pengguna.isPenanggungJawab()) {
+            tampilkanPeringatanAkses();
+            return;
+        }
+
+        if (!halamanSudahAda(HALAMAN_KELOLA_PENGGUNA)) {
+            FormKelolaPengguna form = new FormKelolaPengguna(
+                    pengguna.getNim(), pengguna.getIdOrganisasi());
+            form.setName(HALAMAN_KELOLA_PENGGUNA);
+            panelKonten.add(form, HALAMAN_KELOLA_PENGGUNA);
+        }
+
+        cardLayout.show(panelKonten, HALAMAN_KELOLA_PENGGUNA);
+    }
+
+    private void bukaTambahBarang() {
+        if (!pengguna.isPenanggungJawab()) {
+            tampilkanPeringatanAkses();
+            return;
+        }
+
+        if (!halamanSudahAda(HALAMAN_TAMBAH_BARANG)) {
+            FormTambahBarang form = new FormTambahBarang(pengguna.getOrganisasi());
+            JScrollPane scrollPane = new JScrollPane(form);
+            scrollPane.setName(HALAMAN_TAMBAH_BARANG);
+            panelKonten.add(scrollPane, HALAMAN_TAMBAH_BARANG);
+        }
+
+        cardLayout.show(panelKonten, HALAMAN_TAMBAH_BARANG);
+    }
+
+    private boolean halamanSudahAda(String namaHalaman) {
+        for (Component component : panelKonten.getComponents()) {
+            if (namaHalaman.equals(component.getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void tampilkanPeringatanAkses() {
+        JOptionPane.showMessageDialog(
+                this,
+                "Menu ini hanya dapat diakses oleh Penanggung Jawab.",
+                "Akses Ditolak",
+                JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void keluarAplikasi() {
+        int jawaban = JOptionPane.showConfirmDialog(
+                this,
+                "Yakin ingin keluar dari aplikasi?",
+                "Konfirmasi",
+                JOptionPane.YES_NO_OPTION);
+
+        if (jawaban == JOptionPane.YES_OPTION) {
+            dispose();
+            FormLogin.main(new String[0]);
+        }
+    }
+}
