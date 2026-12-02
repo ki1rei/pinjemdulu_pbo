@@ -1,6 +1,7 @@
 package id.ac.polinema.frontend;
 
 import id.ac.polinema.backend.Pengguna;
+
 import java.awt.BorderLayout;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -22,7 +23,7 @@ public class FormUtama extends JFrame {
 
     private static final String HALAMAN_DASHBOARD = "dashboard";
     private static final String HALAMAN_KELOLA_PENGGUNA = "kelolaPengguna";
-    private static final String HALAMAN_TAMBAH_BARANG = "tambahBarang";
+    private static final String HALAMAN_KELOLA_INVENTARIS = "kelolaInventaris";
 
     public FormUtama(Pengguna pengguna) {
         this.pengguna = pengguna;
@@ -47,15 +48,15 @@ public class FormUtama extends JFrame {
 
         JButton btnDashboard = buatTombolMenu("Dashboard");
         JButton btnKelolaPengguna = buatTombolMenu("Kelola Pengguna");
-        JButton btnTambahBarang = buatTombolMenu("Tambah Barang");
+        JButton btnKelolaInventaris = buatTombolMenu("Kelola Inventaris");
         JButton btnKeluar = buatTombolMenu("Keluar");
 
         sidebar.add(btnDashboard);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKelolaPengguna);
         sidebar.add(Box.createVerticalStrut(8));
-        sidebar.add(btnTambahBarang);
-        sidebar.add(Box.createVerticalGlue());
+        sidebar.add(btnKelolaInventaris);
+        sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKeluar);
 
         // Area konten menggunakan CardLayout agar form berganti di jendela yang sama.
@@ -63,10 +64,9 @@ public class FormUtama extends JFrame {
         panelKonten = new JPanel(cardLayout);
         panelKonten.add(buatPanelDashboard(), HALAMAN_DASHBOARD);
 
-        btnDashboard.addActionListener(e ->
-                cardLayout.show(panelKonten, HALAMAN_DASHBOARD));
+        btnDashboard.addActionListener(e -> cardLayout.show(panelKonten, HALAMAN_DASHBOARD));
         btnKelolaPengguna.addActionListener(e -> bukaKelolaPengguna());
-        btnTambahBarang.addActionListener(e -> bukaTambahBarang());
+        btnKelolaInventaris.addActionListener(e -> bukaKelolaInventaris());
         btnKeluar.addActionListener(e -> keluarAplikasi());
 
         add(sidebar, BorderLayout.WEST);
@@ -124,20 +124,27 @@ public class FormUtama extends JFrame {
         cardLayout.show(panelKonten, HALAMAN_KELOLA_PENGGUNA);
     }
 
-    private void bukaTambahBarang() {
+    private void bukaKelolaInventaris() {
         if (!pengguna.isPenanggungJawab()) {
             tampilkanPeringatanAkses();
             return;
         }
 
-        if (!halamanSudahAda(HALAMAN_TAMBAH_BARANG)) {
-            FormTambahBarang form = new FormTambahBarang(pengguna.getOrganisasi());
+        if (!halamanSudahAda(HALAMAN_KELOLA_INVENTARIS)) {
+            FormKelolaInventaris form = new FormKelolaInventaris(
+                    pengguna.getIdOrganisasi(),
+                    pengguna.getOrganisasi(),
+                    pengguna.getNim());
+
+            form.setName(HALAMAN_KELOLA_INVENTARIS);
+
             JScrollPane scrollPane = new JScrollPane(form);
-            scrollPane.setName(HALAMAN_TAMBAH_BARANG);
-            panelKonten.add(scrollPane, HALAMAN_TAMBAH_BARANG);
+            scrollPane.setName(HALAMAN_KELOLA_INVENTARIS);
+
+            panelKonten.add(scrollPane, HALAMAN_KELOLA_INVENTARIS);
         }
 
-        cardLayout.show(panelKonten, HALAMAN_TAMBAH_BARANG);
+        cardLayout.show(panelKonten, HALAMAN_KELOLA_INVENTARIS);
     }
 
     private boolean halamanSudahAda(String namaHalaman) {
