@@ -1,14 +1,31 @@
 package id.ac.polinema.frontend;
 
-import javax.swing.*;
+import java.awt.Dimension;
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
 
-public class FormTambahBarang extends JFrame {
+/**
+ * Form Tambah Barang dibuat sebagai JPanel agar dapat ditampilkan
+ * di area konten FormUtama bersama sidebar.
+ */
+public class FormTambahBarang extends JPanel {
 
     public FormTambahBarang() {
-        setTitle("Tambah Barang");
-        setSize(900, 620);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        this("-");
+    }
+
+    public FormTambahBarang(String namaOrganisasi) {
+        setPreferredSize(new Dimension(900, 620));
+        setMinimumSize(new Dimension(900, 620));
         setLayout(null);
 
         JLabel lblJudul = new JLabel("Tambah Barang");
@@ -22,7 +39,7 @@ public class FormTambahBarang extends JFrame {
         JLabel lblOrg = new JLabel("Organisasi Pengelola");
         lblOrg.setBounds(30, 90, 200, 25);
         add(lblOrg);
-        JTextField txtOrg = new JTextField("HMM");
+        JTextField txtOrg = new JTextField(namaOrganisasi);
         txtOrg.setEditable(false);
         txtOrg.setBounds(30, 115, 400, 30);
         add(txtOrg);
@@ -87,7 +104,13 @@ public class FormTambahBarang extends JFrame {
         add(btnTambah);
     }
 
+    // Untuk pengujian tampilan form secara mandiri.
     public static void main(String[] args) {
-        new FormTambahBarang().setVisible(true);
+        JFrame frame = new JFrame("Tambah Barang");
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        frame.setContentPane(new FormTambahBarang());
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
     }
 }
