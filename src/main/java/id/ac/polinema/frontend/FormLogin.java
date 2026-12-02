@@ -107,16 +107,11 @@ public class FormLogin {
             }
 
             try {
-                // Di sinilah frontend memanggil backend
+                // Login berhasil: buka form utama, bukan menampilkan popup sambutan.
                 Pengguna user = Pengguna.login(nim, password);
-                String halaman = user.isPenanggungJawab()
-                        ? "Dashboard Penanggung Jawab"
-                        : "Dashboard Peminjam";
-                JOptionPane.showMessageDialog(frame,
-                        "Selamat datang, " + user.getNama()
-                        + "\nOrganisasi: " + user.getOrganisasi()
-                        + "\nHalaman: " + halaman);
-                // TODO: ganti dialog ini dengan membuka form dashboard
+                FormUtama formUtama = new FormUtama(user);
+                formUtama.setVisible(true);
+                frame.dispose();
             } catch (SQLException ex) {
                 tampilkanError(frame, "Login gagal", ex);
                 btnRefresh.doClick();
