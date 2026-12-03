@@ -23,12 +23,14 @@ public class FormUtama extends JFrame {
 
     private FormPeminjaman formPeminjaman;
     private FormKelolaPeminjaman formKelolaPeminjaman;
+    private FormKelolaPengembalian formKelolaPengembalian;
 
     private static final String HALAMAN_DASHBOARD = "dashboard";
     private static final String HALAMAN_PEMINJAMAN = "peminjaman";
     private static final String HALAMAN_KELOLA_PENGGUNA = "kelolaPengguna";
     private static final String HALAMAN_KELOLA_INVENTARIS = "kelolaInventaris";
     private static final String HALAMAN_KELOLA_PEMINJAMAN = "kelolaPeminjaman";
+    private static final String HALAMAN_KELOLA_PENGEMBALIAN = "kelolaPengembalian";
 
     public FormUtama(Pengguna pengguna) {
         this.pengguna = pengguna;
@@ -56,6 +58,7 @@ public class FormUtama extends JFrame {
         JButton btnKelolaPengguna = buatTombolMenu("Kelola Pengguna");
         JButton btnKelolaInventaris = buatTombolMenu("Kelola Inventaris");
         JButton btnKelolaPeminjaman = buatTombolMenu("Kelola Peminjaman");
+        JButton btnKelolaPengembalian = buatTombolMenu("Kelola Pengembalian");
         JButton btnKeluar = buatTombolMenu("Keluar");
 
         sidebar.add(btnDashboard);
@@ -67,6 +70,8 @@ public class FormUtama extends JFrame {
         sidebar.add(btnKelolaInventaris);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKelolaPeminjaman);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(btnKelolaPengembalian);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKeluar);
 
@@ -80,6 +85,7 @@ public class FormUtama extends JFrame {
         btnKelolaPengguna.addActionListener(e -> bukaKelolaPengguna());
         btnKelolaInventaris.addActionListener(e -> bukaKelolaInventaris());
         btnKelolaPeminjaman.addActionListener(e -> bukaKelolaPeminjaman());
+        btnKelolaPengembalian.addActionListener(e -> bukaKelolaPengembalian());
         btnKeluar.addActionListener(e -> keluarAplikasi());
 
         add(sidebar, BorderLayout.WEST);
@@ -192,6 +198,24 @@ public class FormUtama extends JFrame {
         }
 
         cardLayout.show(panelKonten, HALAMAN_KELOLA_PEMINJAMAN);
+    }
+
+    private void bukaKelolaPengembalian() {
+        if (!pengguna.isPenanggungJawab()) {
+            tampilkanPeringatanAkses();
+            return;
+        }
+
+        if (!halamanSudahAda(HALAMAN_KELOLA_PENGEMBALIAN)) {
+            formKelolaPengembalian = new FormKelolaPengembalian(
+                    pengguna.getNim(), pengguna.getIdOrganisasi());
+            formKelolaPengembalian.setName(HALAMAN_KELOLA_PENGEMBALIAN);
+            panelKonten.add(formKelolaPengembalian, HALAMAN_KELOLA_PENGEMBALIAN);
+        } else if (formKelolaPengembalian != null) {
+            formKelolaPengembalian.refreshData();
+        }
+
+        cardLayout.show(panelKonten, HALAMAN_KELOLA_PENGEMBALIAN);
     }
 
     private boolean halamanSudahAda(String namaHalaman) {
