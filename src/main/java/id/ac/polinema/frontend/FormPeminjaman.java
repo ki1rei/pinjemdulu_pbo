@@ -72,10 +72,12 @@ public class FormPeminjaman extends JPanel {
         panelAtas.add(panelToolbar, BorderLayout.CENTER);
         add(panelAtas, BorderLayout.NORTH);
 
+        // Urutan kolom: No, Nama Barang, OKI Pemilik, Tanggal Diajukan,
+        // Tanggal Mulai, Tanggal Selesai, Jumlah Unit, Status.
         model = new DefaultTableModel(
                 new String[]{
-                    "No", "Nama Barang", "OKI Pemilik",
-                    "Jumlah", "Tgl Mulai", "Tgl Selesai", "Status"
+                    "No", "Nama Barang", "OKI Pemilik", "Tanggal Diajukan",
+                    "Tanggal Mulai", "Tanggal Selesai", "Jumlah Unit", "Status"
                 }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -122,9 +124,10 @@ public class FormPeminjaman extends JPanel {
                     no++,
                     p.getNamaBarang(),
                     p.getOkiPemilik(),
-                    p.getJumlahPinjam(),
+                    p.getTanggalPengajuan(),
                     p.getTglMulai(),
                     p.getTglSelesai(),
+                    p.getJumlahPinjam(),
                     p.getStatus()
                 });
             }
@@ -135,7 +138,7 @@ public class FormPeminjaman extends JPanel {
 
     private void tampilkanFilter() {
         JComboBox<String> cmbStatus = new JComboBox<>(new String[]{
-            "Semua", "Diajukan", "Disetujui", "Dipinjam", "Pengembalian", "Selesai", "Ditolak"
+            "Semua", "Diajukan", "Disetujui", "Dipinjam", "Ditolak"
         });
         cmbStatus.setSelectedItem(filterStatus);
 

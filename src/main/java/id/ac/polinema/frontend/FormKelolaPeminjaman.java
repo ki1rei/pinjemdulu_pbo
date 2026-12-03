@@ -36,6 +36,8 @@ public class FormKelolaPeminjaman extends JPanel {
     private final JTable tabel;
     private final JTextField txtCari;
 
+    private String filterOki = "Semua";
+    private String filterTanggal = "";
     private String filterStatus = "Semua";
     private List<Peminjaman> daftarPeminjaman = new ArrayList<>();
 
@@ -48,7 +50,7 @@ public class FormKelolaPeminjaman extends JPanel {
 
         JPanel panelAtas = new JPanel(new FlowLayout(FlowLayout.LEFT));
         panelAtas.add(new JLabel("Kelola Peminjaman"));
-        panelAtas.add(new JLabel("Cari:"));
+        panelAtas.add(new JLabel("Cari nama peminjam:"));
 
         txtCari = new JTextField(18);
         panelAtas.add(txtCari);
@@ -61,10 +63,13 @@ public class FormKelolaPeminjaman extends JPanel {
         panelAtas.add(btnFilter);
         add(panelAtas, BorderLayout.NORTH);
 
+        // Urutan kolom: No, Nama Peminjam, OKI Peminjam, Barang Dipinjam,
+        // Tanggal Mulai, Tanggal Pengambilan, Tanggal Selesai, Jumlah Unit, Status.
         model = new DefaultTableModel(
                 new String[]{
-                    "No", "Nama Barang", "Peminjam", "NIM",
-                    "OKI", "Jumlah", "Tgl Mulai", "Tgl Selesai", "Status"
+                    "No", "Nama Peminjam", "OKI Peminjam", "Barang Dipinjam",
+                    "Tanggal Mulai", "Tanggal Pengambilan", "Tanggal Selesai",
+                    "Jumlah Unit", "Status"
                 }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -91,6 +96,8 @@ public class FormKelolaPeminjaman extends JPanel {
         txtCari.addActionListener(e -> loadData());
         btnRefresh.addActionListener(e -> {
             txtCari.setText("");
+            filterOki = "Semua";
+            filterTanggal = "";
             filterStatus = "Semua";
             loadData();
         });
@@ -109,21 +116,32 @@ public class FormKelolaPeminjaman extends JPanel {
 
     private void loadData() {
         model.setRowCount(0);
+        Date tgl = null;
+        if (!filterTanggal.isEmpty()) {
+            try {
+                tgl = Date.valueOf(filterTanggal);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, "Format tanggal filter harus YYYY-MM-DD.");
+                filterTanggal = "";
+                return;
+            }
+        }
+
         try {
             daftarPeminjaman = Peminjaman.ambilDaftarUntukPj(
-                    idOrganisasi, filterStatus, txtCari.getText());
+                    idOrganisasi, filterOki, tgl, filterStatus, txtCari.getText());
 
             int no = 1;
             for (Peminjaman p : daftarPeminjaman) {
                 model.addRow(new Object[]{
                     no++,
-                    p.getNamaBarang(),
                     p.getNamaPeminjam(),
-                    p.getNimPeminjam(),
                     p.getOkiPeminjam(),
-                    p.getJumlahPinjam(),
+                    p.getNamaBarang(),
                     p.getTglMulai(),
+                    p.getTanggalPengambilan() != null ? p.getTanggalPengambilan() : "-",
                     p.getTglSelesai(),
+                    p.getJumlahPinjam(),
                     p.getStatus()
                 });
             }
@@ -133,13 +151,29 @@ public class FormKelolaPeminjaman extends JPanel {
     }
 
     private void tampilkanFilter() {
+        String[] daftarOki;
+        try {
+            daftarOki = Peminjaman.ambilDaftarOki().toArray(new String[0]);
+        } catch (SQLException e) {
+            daftarOki = new String[]{"Semua"};
+        }
+
+        JComboBox<String> cmbOki = new JComboBox<>(daftarOki);
+        cmbOki.setSelectedItem(filterOki);
+
+        JTextField txtTanggal = new JTextField(filterTanggal);
+
         JComboBox<String> cmbStatus = new JComboBox<>(new String[]{
-            "Semua", "Diajukan", "Disetujui", "Dipinjam", "Pengembalian", "Selesai", "Ditolak"
+            "Semua", "Diajukan", "Disetujui", "Dipinjam", "Ditolak"
         });
         cmbStatus.setSelectedItem(filterStatus);
 
         JPanel panelFilter = new JPanel(new GridLayout(0, 2, 8, 8));
-        panelFilter.add(new JLabel("Status Peminjaman"));
+        panelFilter.add(new JLabel("OKI Peminjam"));
+        panelFilter.add(cmbOki);
+        panelFilter.add(new JLabel("Tanggal Peminjaman (YYYY-MM-DD)"));
+        panelFilter.add(txtTanggal);
+        panelFilter.add(new JLabel("Status"));
         panelFilter.add(cmbStatus);
 
         int hasil = JOptionPane.showConfirmDialog(
@@ -150,6 +184,8 @@ public class FormKelolaPeminjaman extends JPanel {
                 JOptionPane.PLAIN_MESSAGE);
 
         if (hasil == JOptionPane.OK_OPTION) {
+            filterOki = cmbOki.getSelectedItem().toString();
+            filterTanggal = txtTanggal.getText().trim();
             filterStatus = cmbStatus.getSelectedItem().toString();
             loadData();
         }
@@ -171,25 +207,25 @@ public class FormKelolaPeminjaman extends JPanel {
         }
 
         StringBuilder info = new StringBuilder();
-        info.append("ID Peminjaman : ").append(p.getIdPeminjaman()).append("\n");
-        info.append("Barang        : ").append(p.getNamaBarang()).append(" (")
-                .append(p.getJumlahPinjam()).append(" unit)\n");
-        info.append("Peminjam      : ").append(p.getNamaPeminjam())
+        info.append("ID Peminjaman  : ").append(p.getIdPeminjaman()).append("\n");
+        info.append("Peminjam       : ").append(p.getNamaPeminjam())
                 .append(" (").append(p.getNimPeminjam()).append(" - ")
                 .append(p.getOkiPeminjam()).append(")\n");
-        info.append("Tgl Pengajuan : ").append(p.getTanggalPengajuan()).append("\n");
-        info.append("Rentang Pinjam: ").append(p.getTglMulai())
-                .append(" s.d. ").append(p.getTglSelesai()).append("\n");
-        info.append("Keperluan     : ").append(p.getKeperluan()).append("\n");
-        info.append("Status        : ").append(p.getStatus()).append("\n");
-        if (p.getTanggalPengambilan() != null) {
-            info.append("Tgl Pengambilan: ").append(p.getTanggalPengambilan()).append("\n");
-        }
+        info.append("Barang Dipinjam: ").append(p.getNamaBarang()).append(" (")
+                .append(p.getJumlahPinjam()).append(" unit)\n");
+        info.append("Tgl Pengajuan  : ").append(p.getTanggalPengajuan()).append("\n");
+        info.append("Tanggal Mulai  : ").append(p.getTglMulai()).append("\n");
+        info.append("Tanggal Selesai: ").append(p.getTglSelesai()).append("\n");
+        info.append("Tgl Pengambilan: ")
+                .append(p.getTanggalPengambilan() != null ? p.getTanggalPengambilan() : "-")
+                .append("\n");
+        info.append("Keperluan      : ").append(p.getKeperluan()).append("\n");
+        info.append("Status         : ").append(p.getStatus()).append("\n");
         if (p.getNamaPemroses() != null) {
-            info.append("Diproses Oleh : ").append(p.getNamaPemroses()).append("\n");
+            info.append("Diproses Oleh  : ").append(p.getNamaPemroses()).append("\n");
         }
         if (p.getAlasanPenolakan() != null && !p.getAlasanPenolakan().isEmpty()) {
-            info.append("Alasan Tolak  : ").append(p.getAlasanPenolakan()).append("\n");
+            info.append("Alasan Tolak   : ").append(p.getAlasanPenolakan()).append("\n");
         }
 
         JTextArea area = new JTextArea(info.toString(), 11, 38);
@@ -299,12 +335,7 @@ public class FormKelolaPeminjaman extends JPanel {
             JFileChooser chooser = new JFileChooser();
             chooser.setFileFilter(new FileNameExtensionFilter("Gambar (JPG/PNG)", "jpg", "jpeg", "png"));
             if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                java.io.File file = chooser.getSelectedFile();
-                if (file.length() > 2L * 1024 * 1024) {
-                    JOptionPane.showMessageDialog(this, "Ukuran foto maksimal 2 MB.");
-                    return;
-                }
-                txtFoto.setText(file.getAbsolutePath());
+                txtFoto.setText(chooser.getSelectedFile().getAbsolutePath());
             }
         });
 
@@ -344,17 +375,6 @@ public class FormKelolaPeminjaman extends JPanel {
             return;
         }
 
-        if (p.getTglMulai() != null && tanggal.before(p.getTglMulai())) {
-            JOptionPane.showMessageDialog(this,
-                    "Tanggal pengambilan tidak boleh sebelum tanggal mulai (" + p.getTglMulai() + ").");
-            return;
-        }
-        if (p.getTglSelesai() != null && tanggal.after(p.getTglSelesai())) {
-            JOptionPane.showMessageDialog(this,
-                    "Tanggal pengambilan tidak boleh melebihi tanggal selesai (" + p.getTglSelesai() + ").");
-            return;
-        }
-
         try {
             Peminjaman.catatPengambilan(p.getIdPeminjaman(), pjNim, tanggal, fotoPath);
             JOptionPane.showMessageDialog(this,
@@ -366,9 +386,7 @@ public class FormKelolaPeminjaman extends JPanel {
     }
 
     private void tampilkanError(String pesan, SQLException e) {
-        String detail = "P0001".equals(e.getSQLState()) && e.getMessage() != null
-                ? e.getMessage().split("\n")[0].replace("ERROR: ", "")
-                : (e.getMessage() == null ? "" : e.getMessage());
+        String detail = e.getMessage() == null ? "" : e.getMessage();
         JOptionPane.showMessageDialog(
                 this,
                 pesan + "\n" + detail,
@@ -376,7 +394,6 @@ public class FormKelolaPeminjaman extends JPanel {
                 JOptionPane.ERROR_MESSAGE);
     }
 
-    // Untuk pengujian form secara mandiri tanpa mengubah FormUtama.
     public static void main(String[] args) {
         JFrame frame = new JFrame("Kelola Peminjaman");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
