@@ -22,6 +22,7 @@ public class FormUtama extends JFrame {
     private final CardLayout cardLayout;
 
     private FormPeminjaman formPeminjaman;
+    private FormKelolaPengguna formKelolaPengguna;
     private FormKelolaPeminjaman formKelolaPeminjaman;
     private FormKelolaPengembalian formKelolaPengembalian;
 
@@ -134,10 +135,14 @@ public class FormUtama extends JFrame {
         }
 
         if (!halamanSudahAda(HALAMAN_KELOLA_PENGGUNA)) {
-            FormKelolaPengguna form = new FormKelolaPengguna(
-                    pengguna.getNim(), pengguna.getIdOrganisasi());
-            form.setName(HALAMAN_KELOLA_PENGGUNA);
-            panelKonten.add(form, HALAMAN_KELOLA_PENGGUNA);
+            formKelolaPengguna = new FormKelolaPengguna(
+                    pengguna.getNim(),
+                    pengguna.getIdOrganisasi(),
+                    pengguna.getOrganisasi());
+            formKelolaPengguna.setName(HALAMAN_KELOLA_PENGGUNA);
+            panelKonten.add(formKelolaPengguna, HALAMAN_KELOLA_PENGGUNA);
+        } else if (formKelolaPengguna != null) {
+            formKelolaPengguna.refreshData();
         }
 
         cardLayout.show(panelKonten, HALAMAN_KELOLA_PENGGUNA);
