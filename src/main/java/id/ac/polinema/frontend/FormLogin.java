@@ -10,6 +10,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.text.AbstractDocument;
 
 public class FormLogin {
     public static void main(String[] args) {
@@ -35,6 +36,8 @@ public class FormLogin {
         frame.add(lblNim);
 
         JTextField txtNim = new JTextField();
+        // NIM hanya boleh angka (juga saat paste), maksimal 20 karakter
+        ((AbstractDocument) txtNim.getDocument()).setDocumentFilter(new FormLupaPassword.FilterAngka(20));
         txtNim.setBounds(40, 111, 305, 28);
         frame.add(txtNim);
 
