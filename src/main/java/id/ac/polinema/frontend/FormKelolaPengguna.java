@@ -1,322 +1,635 @@
 package id.ac.polinema.frontend;
 
-import id.ac.polinema.backend.DBHelper;
+import id.ac.polinema.backend.PenggunaDAO;
+import id.ac.polinema.backend.PermintaanPasswordDAO;
+import id.ac.polinema.backend.PenggunaDAO.DataPengguna;
+import id.ac.polinema.backend.PermintaanPasswordDAO.DataPermintaan;
+
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.sql.SQLException;
-import java.sql.Types;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import javax.swing.AbstractCellEditor;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellEditor;
+import javax.swing.table.TableCellRenderer;
 
 public class FormKelolaPengguna extends JPanel {
+
     private final String pjNim;
     private final int idOrganisasi;
-    private final DefaultTableModel model;
-    private final JTable tabel;
-    private final JTextField txtCari;
+    private final String namaOrganisasi;
 
-    private String filterStatus = "Semua";
-    private String filterRole = "Semua";
+    // Tab List Pengguna
+    private final DefaultTableModel modelPengguna;
+    private final JTable tabelPengguna;
+    private final JTextField txtCariPengguna;
+    private final List<DataPengguna> daftarPengguna = new ArrayList<>();
+    private String filterStatusPengguna = "Semua";
+    private String filterRolePengguna = "Semua";
+
+    // Tab List Request Password
+    private final DefaultTableModel modelRequest;
+    private final JTable tabelRequest;
+    private final JTextField txtCariRequest;
+    private final List<DataPermintaan> daftarRequest = new ArrayList<>();
+    private String filterStatusRequest = "Semua Status";
+
+    private static final String ROLE_PEMINJAM = "Peminjam";
+    private static final String ROLE_PJ = "Penanggung Jawab";
+    private static final String URL_RESET_PASSWORD =
+            "https://pinjemdulu.cloud/#/reset-password?token=";
 
     public FormKelolaPengguna(String pjNim, int idOrganisasi) {
+        this(pjNim, idOrganisasi, "");
+    }
+
+    public FormKelolaPengguna(String pjNim, int idOrganisasi, String namaOrganisasi) {
         this.pjNim = pjNim;
         this.idOrganisasi = idOrganisasi;
+        this.namaOrganisasi = namaOrganisasi == null ? "" : namaOrganisasi;
 
         setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setBorder(BorderFactory.createEmptyBorder(18, 20, 20, 20));
 
-        JPanel panelAtas = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        panelAtas.add(new JLabel("Kelola Pengguna"));
-        panelAtas.add(new JLabel("Cari nama:"));
+        JLabel lblJudul = new JLabel("Kelola Pengguna");
+        lblJudul.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        add(lblJudul, BorderLayout.NORTH);
 
-        txtCari = new JTextField(18);
-        panelAtas.add(txtCari);
+        JTabbedPane tab = new JTabbedPane();
 
-        JButton btnCari = new JButton("Cari");
-        JButton btnRefresh = new JButton("Refresh");
-        JButton btnFilter = new JButton("Filter");
-        JButton btnTambah = new JButton("Tambah Pengguna");
-        panelAtas.add(btnCari);
-        panelAtas.add(btnRefresh);
-        panelAtas.add(btnFilter);
-        panelAtas.add(btnTambah);
-        add(panelAtas, BorderLayout.NORTH);
+        // ---------------- TAB LIST PENGGUNA ----------------
+        JPanel panelListPengguna = new JPanel(new BorderLayout(8, 8));
 
-        // Urutan kolom: No, Nama, NIM, Status, Role.
-        model = new DefaultTableModel(
+        JPanel panelKontrolPengguna = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panelKontrolPengguna.add(new JLabel("Cari nama pengguna:"));
+        txtCariPengguna = new JTextField(18);
+        panelKontrolPengguna.add(txtCariPengguna);
+
+        JButton btnCariPengguna = new JButton("Cari");
+        JButton btnRefreshPengguna = new JButton("Refresh");
+        JButton btnFilterPengguna = new JButton("Filter");
+        JButton btnTambahPengguna = new JButton("Tambah Pengguna");
+        panelKontrolPengguna.add(btnCariPengguna);
+        panelKontrolPengguna.add(btnRefreshPengguna);
+        panelKontrolPengguna.add(btnFilterPengguna);
+        panelKontrolPengguna.add(btnTambahPengguna);
+        panelListPengguna.add(panelKontrolPengguna, BorderLayout.NORTH);
+
+        modelPengguna = new DefaultTableModel(
                 new String[]{"No", "Nama", "NIM", "Status", "Role"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
+        tabelPengguna = new JTable(modelPengguna);
+        tabelPengguna.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        panelListPengguna.add(new JScrollPane(tabelPengguna), BorderLayout.CENTER);
 
-        tabel = new JTable(model);
-        add(new JScrollPane(tabel), BorderLayout.CENTER);
+        JPanel panelAksiPengguna = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnEditPengguna = new JButton("Edit Pengguna");
+        JButton btnStatusPengguna = new JButton("Aktifkan / Nonaktifkan");
+        panelAksiPengguna.add(btnEditPengguna);
+        panelAksiPengguna.add(btnStatusPengguna);
+        panelListPengguna.add(panelAksiPengguna, BorderLayout.SOUTH);
 
-        JPanel panelBawah = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnUbah = new JButton("Ubah Pengguna");
-        JButton btnStatus = new JButton("Aktifkan / Nonaktifkan");
-        panelBawah.add(btnUbah);
-        panelBawah.add(btnStatus);
-        add(panelBawah, BorderLayout.SOUTH);
+        // ---------------- TAB LIST REQUEST PASSWORD ----------------
+        JPanel panelListRequest = new JPanel(new BorderLayout(8, 8));
 
-        btnCari.addActionListener(e -> loadData());
-        txtCari.addActionListener(e -> loadData());
-        btnRefresh.addActionListener(e -> {
-            txtCari.setText("");
-            filterStatus = "Semua";
-            filterRole = "Semua";
-            loadData();
+        JPanel panelKontrolRequest = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panelKontrolRequest.add(new JLabel("Cari nama pengguna:"));
+        txtCariRequest = new JTextField(18);
+        panelKontrolRequest.add(txtCariRequest);
+
+        JButton btnCariRequest = new JButton("Cari");
+        JButton btnRefreshRequest = new JButton("Refresh");
+        JButton btnFilterRequest = new JButton("Filter");
+        panelKontrolRequest.add(btnCariRequest);
+        panelKontrolRequest.add(btnRefreshRequest);
+        panelKontrolRequest.add(btnFilterRequest);
+        panelListRequest.add(panelKontrolRequest, BorderLayout.NORTH);
+
+        modelRequest = new DefaultTableModel(
+                new String[]{"No", "Nama", "NIM", "Tanggal Pengajuan", "Status", "Aksi"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return column == 5;
+            }
+        };
+        tabelRequest = new JTable(modelRequest);
+        tabelRequest.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tabelRequest.setRowHeight(32);
+        tabelRequest.getColumnModel().getColumn(5).setPreferredWidth(245);
+        tabelRequest.getColumnModel().getColumn(5).setCellRenderer(new RendererAksiRequest());
+        tabelRequest.getColumnModel().getColumn(5).setCellEditor(new EditorAksiRequest());
+        panelListRequest.add(new JScrollPane(tabelRequest), BorderLayout.CENTER);
+
+        tab.addTab("List Pengguna", panelListPengguna);
+        tab.addTab("List Request Password", panelListRequest);
+        add(tab, BorderLayout.CENTER);
+
+        // Aksi tab pengguna
+        btnCariPengguna.addActionListener(e -> loadPengguna());
+        txtCariPengguna.addActionListener(e -> loadPengguna());
+        btnRefreshPengguna.addActionListener(e -> {
+            txtCariPengguna.setText("");
+            filterStatusPengguna = "Semua";
+            filterRolePengguna = "Semua";
+            loadPengguna();
         });
-        btnFilter.addActionListener(e -> tampilkanFilter());
-        btnTambah.addActionListener(e -> tambahPengguna());
-        btnUbah.addActionListener(e -> ubahPengguna());
-        btnStatus.addActionListener(e -> ubahStatus());
+        btnFilterPengguna.addActionListener(e -> tampilkanFilterPengguna());
+        btnTambahPengguna.addActionListener(e -> tambahPengguna());
+        btnEditPengguna.addActionListener(e -> editPengguna());
+        btnStatusPengguna.addActionListener(e -> ubahStatusPengguna());
 
-        loadData();
+        // Aksi tab request password
+        btnCariRequest.addActionListener(e -> loadRequestPassword());
+        txtCariRequest.addActionListener(e -> loadRequestPassword());
+        btnRefreshRequest.addActionListener(e -> {
+            txtCariRequest.setText("");
+            filterStatusRequest = "Semua Status";
+            loadRequestPassword();
+        });
+        btnFilterRequest.addActionListener(e -> tampilkanFilterRequest());
+
+        loadPengguna();
+        loadRequestPassword();
     }
 
-    private void loadData() {
-        model.setRowCount(0);
+    public void refreshData() {
+        loadPengguna();
+        loadRequestPassword();
+    }
 
-        StringBuilder sql = new StringBuilder(
-                "SELECT nama_pengguna, nim, status_akun, role::text AS role "
-                + "FROM v_pengguna WHERE id_organisasi = ? "
-                + "AND nama_pengguna ILIKE ? ");
+    // ======================== DATA PENGGUNA ========================
 
-        if (!filterStatus.equals("Semua")) {
-            sql.append("AND status_akun = ? ");
-        }
-        if (!filterRole.equals("Semua")) {
-            sql.append("AND role::text = ? ");
-        }
-        sql.append("ORDER BY nama_pengguna, nim");
+    private void loadPengguna() {
+        modelPengguna.setRowCount(0);
+        daftarPengguna.clear();
 
-        try (Connection conn = DBHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+        try {
+            List<DataPengguna> data = PenggunaDAO.cariSemua(
+                    idOrganisasi,
+                    txtCariPengguna.getText(),
+                    filterStatusPengguna,
+                    filterRolePengguna);
 
-            int nomorParameter = 1;
-            ps.setInt(nomorParameter++, idOrganisasi);
-            ps.setString(nomorParameter++, "%" + txtCari.getText().trim() + "%");
-
-            if (!filterStatus.equals("Semua")) {
-                ps.setBoolean(nomorParameter++, filterStatus.equals("Aktif"));
-            }
-            if (!filterRole.equals("Semua")) {
-                ps.setString(nomorParameter++, filterRole);
-            }
-
-            try (ResultSet rs = ps.executeQuery()) {
-                int no = 1;
-                while (rs.next()) {
-                    model.addRow(new Object[]{
-                        no++,
-                        rs.getString("nama_pengguna"),
-                        rs.getString("nim"),
-                        rs.getBoolean("status_akun") ? "Aktif" : "Nonaktif",
-                        rs.getString("role")
-                    });
-                }
+            int nomor = 1;
+            for (DataPengguna pengguna : data) {
+                daftarPengguna.add(pengguna);
+                modelPengguna.addRow(new Object[]{
+                    nomor++,
+                    pengguna.nama(),
+                    pengguna.nim(),
+                    pengguna.aktif() ? "Aktif" : "Nonaktif",
+                    pengguna.role()
+                });
             }
         } catch (SQLException e) {
             tampilkanError("Gagal mengambil data pengguna.", e);
         }
     }
 
-    private void tampilkanFilter() {
+    private void tampilkanFilterPengguna() {
+        JComboBox<String> cmbRole = new JComboBox<>(
+                new String[]{"Semua", ROLE_PEMINJAM, ROLE_PJ});
         JComboBox<String> cmbStatus = new JComboBox<>(
                 new String[]{"Semua", "Aktif", "Nonaktif"});
-        JComboBox<String> cmbRole = new JComboBox<>(
-                new String[]{"Semua", "Peminjam", "Penanggung Jawab"});
+        cmbRole.setSelectedItem(filterRolePengguna);
+        cmbStatus.setSelectedItem(filterStatusPengguna);
 
-        cmbStatus.setSelectedItem(filterStatus);
-        cmbRole.setSelectedItem(filterRole);
+        JPanel isi = new JPanel(new GridLayout(0, 2, 8, 8));
+        isi.add(new JLabel("Role"));
+        isi.add(cmbRole);
+        isi.add(new JLabel("Status Akun"));
+        isi.add(cmbStatus);
 
-        JPanel panelFilter = new JPanel(new GridLayout(0, 2, 8, 8));
-        panelFilter.add(new JLabel("Status Akun"));
-        panelFilter.add(cmbStatus);
-        panelFilter.add(new JLabel("Role Pengguna"));
-        panelFilter.add(cmbRole);
+        Object[] tombol = {"Reset", "Terapkan"};
+        JOptionPane dialog = new JOptionPane(
+                isi, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION,
+                null, tombol, tombol[1]);
+        javax.swing.JDialog jDialog = dialog.createDialog(this, "Filter Kelola Pengguna");
+        jDialog.setVisible(true);
+        Object hasil = dialog.getValue();
+        jDialog.dispose();
 
-        int hasil = JOptionPane.showConfirmDialog(
-                this,
-                panelFilter,
-                "Filter Kelola Pengguna",
-                JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE);
-
-        if (hasil == JOptionPane.OK_OPTION) {
-            filterStatus = cmbStatus.getSelectedItem().toString();
-            filterRole = cmbRole.getSelectedItem().toString();
-            loadData();
+        if ("Reset".equals(hasil)) {
+            filterRolePengguna = "Semua";
+            filterStatusPengguna = "Semua";
+            loadPengguna();
+        } else if ("Terapkan".equals(hasil)) {
+            filterRolePengguna = cmbRole.getSelectedItem().toString();
+            filterStatusPengguna = cmbStatus.getSelectedItem().toString();
+            loadPengguna();
         }
     }
 
     private void tambahPengguna() {
-        JTextField txtNama = new JTextField();
-        JTextField txtNim = new JTextField();
-        JPanel form = buatForm(txtNama, txtNim);
+        JTextField txtNama = new JTextField(20);
+        JTextField txtNim = new JTextField(20);
+        JTextField txtWhatsapp = new JTextField(20);
+        JTextField txtOrganisasi = new JTextField(namaOrganisasi, 20);
+        txtOrganisasi.setEditable(false);
+        JComboBox<String> cmbRole = new JComboBox<>(new String[]{ROLE_PEMINJAM, ROLE_PJ});
+        cmbRole.setSelectedItem(ROLE_PEMINJAM);
+
+        JPanel form = buatFormPengguna(
+                txtNama, txtNim, txtWhatsapp, txtOrganisasi, cmbRole);
 
         int hasil = JOptionPane.showConfirmDialog(
                 this, form, "Tambah Pengguna",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-
         if (hasil != JOptionPane.OK_OPTION) {
             return;
         }
 
         String nama = txtNama.getText().trim();
         String nim = txtNim.getText().trim();
+        String whatsapp = txtWhatsapp.getText().trim();
 
-        if (nama.isEmpty() || nim.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Nama pengguna dan NIM wajib diisi.");
+        if (!validasiInput(nama, nim, whatsapp)) {
             return;
         }
 
-        String sql = "SELECT sp_tambah_pengguna(?, ?, ?, ?, CAST(? AS role_pengguna), ?)";
-
-        try (Connection conn = DBHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, pjNim);
-            ps.setString(2, nim);
-            ps.setString(3, nama);
-            ps.setInt(4, idOrganisasi);
-            ps.setString(5, "Peminjam");
-            ps.setNull(6, Types.VARCHAR);
-            ps.execute();
-
+        try {
+            PenggunaDAO.tambah(
+                    pjNim, nim, nama, idOrganisasi,
+                    cmbRole.getSelectedItem().toString(), whatsapp);
             JOptionPane.showMessageDialog(this, "Pengguna berhasil ditambahkan.");
-            loadData();
+            loadPengguna();
         } catch (SQLException e) {
             tampilkanError("Gagal menambahkan pengguna.", e);
         }
     }
 
-    private void ubahPengguna() {
-        int baris = tabel.getSelectedRow();
-
-        if (baris == -1) {
-            JOptionPane.showMessageDialog(this,
-                    "Pilih pengguna terlebih dahulu.");
+    private void editPengguna() {
+        int baris = tabelPengguna.getSelectedRow();
+        if (baris < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih pengguna yang akan diedit.");
             return;
         }
 
-        String namaLama = model.getValueAt(baris, 1).toString();
-        String nimLama = model.getValueAt(baris, 2).toString();
-        String roleLama = model.getValueAt(baris, 4).toString();
+        DataPengguna dipilih = daftarPengguna.get(tabelPengguna.convertRowIndexToModel(baris));
 
-        JTextField txtNama = new JTextField(namaLama);
-        JTextField txtNim = new JTextField(nimLama);
-        JPanel form = buatForm(txtNama, txtNim);
+        JTextField txtNama = new JTextField(dipilih.nama(), 20);
+        JTextField txtNim = new JTextField(dipilih.nim(), 20);
+        JTextField txtWhatsapp = new JTextField(
+                dipilih.noWhatsapp() == null ? "" : dipilih.noWhatsapp(), 20);
+        JTextField txtOrganisasi = new JTextField(namaOrganisasi, 20);
+        txtOrganisasi.setEditable(false);
+        JComboBox<String> cmbRole = new JComboBox<>(new String[]{ROLE_PEMINJAM, ROLE_PJ});
+        cmbRole.setSelectedItem(dipilih.role());
+
+        JPanel form = buatFormPengguna(
+                txtNama, txtNim, txtWhatsapp, txtOrganisasi, cmbRole);
 
         int hasil = JOptionPane.showConfirmDialog(
-                this, form, "Ubah Pengguna",
+                this, form, "Edit Pengguna",
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-
         if (hasil != JOptionPane.OK_OPTION) {
             return;
         }
 
         String namaBaru = txtNama.getText().trim();
         String nimBaru = txtNim.getText().trim();
+        String whatsappBaru = txtWhatsapp.getText().trim();
 
-        if (namaBaru.isEmpty() || nimBaru.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Nama pengguna dan NIM wajib diisi.");
+        if (!validasiInput(namaBaru, nimBaru, whatsappBaru)) {
             return;
         }
 
-        String sql = "SELECT sp_ubah_pengguna(?, ?, ?, ?, ?, "
-                + "CAST(? AS role_pengguna), ?)";
-
-        try (Connection conn = DBHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, pjNim);
-            ps.setString(2, nimLama);
-            ps.setString(3, nimBaru);
-            ps.setString(4, namaBaru);
-            ps.setInt(5, idOrganisasi);
-            ps.setString(6, roleLama);
-            ps.setNull(7, Types.VARCHAR);
-            ps.execute();
-
-            JOptionPane.showMessageDialog(this,
-                    "Data pengguna berhasil diubah.");
-            loadData();
+        try {
+            PenggunaDAO.ubah(
+                    pjNim,
+                    dipilih.nim(),
+                    nimBaru,
+                    namaBaru,
+                    idOrganisasi,
+                    cmbRole.getSelectedItem().toString(),
+                    whatsappBaru);
+            JOptionPane.showMessageDialog(this, "Data pengguna berhasil diperbarui.");
+            loadPengguna();
         } catch (SQLException e) {
-            tampilkanError("Gagal mengubah pengguna.", e);
+            tampilkanError("Gagal mengubah data pengguna.", e);
         }
     }
 
-    private void ubahStatus() {
-        int baris = tabel.getSelectedRow();
-
-        if (baris == -1) {
-            JOptionPane.showMessageDialog(this,
-                    "Pilih pengguna terlebih dahulu.");
+    private void ubahStatusPengguna() {
+        int baris = tabelPengguna.getSelectedRow();
+        if (baris < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih pengguna terlebih dahulu.");
             return;
         }
 
-        String nama = model.getValueAt(baris, 1).toString();
-        String nim = model.getValueAt(baris, 2).toString();
-        String status = model.getValueAt(baris, 3).toString();
-        boolean aktifBaru = status.equals("Nonaktif");
+        DataPengguna dipilih = daftarPengguna.get(tabelPengguna.convertRowIndexToModel(baris));
+        boolean aktifBaru = !dipilih.aktif();
 
-        if (nim.equals(pjNim) && !aktifBaru) {
-            JOptionPane.showMessageDialog(this,
-                    "Akun sendiri tidak dapat dinonaktifkan.");
+        if (dipilih.nim().equals(pjNim) && !aktifBaru) {
+            JOptionPane.showMessageDialog(this, "Akun sendiri tidak dapat dinonaktifkan.");
             return;
         }
 
         int konfirmasi = JOptionPane.showConfirmDialog(
                 this,
                 "Yakin ingin " + (aktifBaru ? "mengaktifkan" : "menonaktifkan")
-                        + " akun " + nama + "?",
-                "Konfirmasi",
+                        + " akun " + dipilih.nama() + "?",
+                "Konfirmasi Status Akun",
                 JOptionPane.YES_NO_OPTION);
-
         if (konfirmasi != JOptionPane.YES_OPTION) {
             return;
         }
 
-        String sql = "SELECT sp_set_status_akun(?, ?, ?)";
-
-        try (Connection conn = DBHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, pjNim);
-            ps.setString(2, nim);
-            ps.setBoolean(3, aktifBaru);
-            ps.execute();
-            loadData();
+        try {
+            PenggunaDAO.ubahStatus(pjNim, dipilih.nim(), aktifBaru);
+            loadPengguna();
         } catch (SQLException e) {
             tampilkanError("Gagal mengubah status pengguna.", e);
         }
     }
 
-    private JPanel buatForm(JTextField txtNama, JTextField txtNim) {
+    private boolean validasiInput(String nama, String nim, String whatsapp) {
+        if (nama.isEmpty() || nim.isEmpty() || whatsapp.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Nama, NIM, dan nomor WhatsApp wajib diisi.");
+            return false;
+        }
+        if (!nim.matches("\\d{12}")) {
+            JOptionPane.showMessageDialog(this,
+                    "NIM harus terdiri dari tepat 12 angka.");
+            return false;
+        }
+        return true;
+    }
+
+    private JPanel buatFormPengguna(
+            JTextField txtNama, JTextField txtNim, JTextField txtWhatsapp,
+            JTextField txtOrganisasi, JComboBox<String> cmbRole) {
+
         JPanel panel = new JPanel(new GridLayout(0, 2, 8, 8));
         panel.add(new JLabel("Nama Pengguna"));
         panel.add(txtNama);
         panel.add(new JLabel("NIM"));
         panel.add(txtNim);
+        panel.add(new JLabel("Nomor WhatsApp"));
+        panel.add(txtWhatsapp);
+        panel.add(new JLabel("Organisasi"));
+        panel.add(txtOrganisasi);
+        panel.add(new JLabel("Role"));
+        panel.add(cmbRole);
         return panel;
+    }
+
+    // ======================== REQUEST PASSWORD ========================
+
+    private void loadRequestPassword() {
+        modelRequest.setRowCount(0);
+        daftarRequest.clear();
+
+        try {
+            List<DataPermintaan> data = PermintaanPasswordDAO.cariSemua(
+                    idOrganisasi, txtCariRequest.getText(), filterStatusRequest);
+
+            int nomor = 1;
+            for (DataPermintaan request : data) {
+                daftarRequest.add(request);
+                modelRequest.addRow(new Object[]{
+                    nomor++,
+                    request.nama(),
+                    request.nim(),
+                    formatTanggal(request.tanggalPengajuan()),
+                    request.status(),
+                    "Detail | Setujui Perubahan Password"
+                });
+            }
+        } catch (SQLException e) {
+            tampilkanError(
+                    "Gagal mengambil daftar request password. Periksa kontrak database "
+                    + "v_request_lupa_password pada README.", e);
+        }
+    }
+
+    private void tampilkanFilterRequest() {
+        JComboBox<String> cmbStatus = new JComboBox<>(
+                new String[]{"Semua Status", "Menunggu", "Dikonfirmasi"});
+        cmbStatus.setSelectedItem(filterStatusRequest);
+
+        JPanel isi = new JPanel(new GridLayout(0, 2, 8, 8));
+        isi.add(new JLabel("Status"));
+        isi.add(cmbStatus);
+
+        Object[] tombol = {"Reset", "Terapkan"};
+        JOptionPane dialog = new JOptionPane(
+                isi, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION,
+                null, tombol, tombol[1]);
+        JDialog jDialog = dialog.createDialog(this, "Filter Request Password");
+        jDialog.setVisible(true);
+        Object hasil = dialog.getValue();
+        jDialog.dispose();
+
+        if ("Reset".equals(hasil)) {
+            filterStatusRequest = "Semua Status";
+            loadRequestPassword();
+        } else if ("Terapkan".equals(hasil)) {
+            filterStatusRequest = cmbStatus.getSelectedItem().toString();
+            loadRequestPassword();
+        }
+    }
+
+    private void tampilkanDetailRequest(int barisModel) {
+        if (barisModel < 0 || barisModel >= daftarRequest.size()) {
+            return;
+        }
+
+        DataPermintaan request = daftarRequest.get(barisModel);
+        String detail = "Nama Pengguna: " + request.nama()
+                + "\nNIM: " + request.nim()
+                + "\nNomor WhatsApp: " + request.noWhatsapp()
+                + "\nTanggal Pengajuan: " + formatTanggal(request.tanggalPengajuan())
+                + "\nStatus: " + request.status();
+
+        JOptionPane.showMessageDialog(
+                this, detail, "Detail Request Password", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void setujuiRequestPassword(int barisModel) {
+        if (barisModel < 0 || barisModel >= daftarRequest.size()) {
+            return;
+        }
+
+        DataPermintaan request = daftarRequest.get(barisModel);
+        if (!"Menunggu".equalsIgnoreCase(request.status())) {
+            JOptionPane.showMessageDialog(this,
+                    "Request ini sudah dikonfirmasi.");
+            return;
+        }
+
+        try {
+            String token = PermintaanPasswordDAO.buatTautanReset(pjNim, request.idRequest());
+            String url = URL_RESET_PASSWORD + token;
+            tampilkanDialogTautanReset(request, url);
+        } catch (SQLException e) {
+            tampilkanError("Gagal membuat tautan ubah password.", e);
+        }
+    }
+
+    private void tampilkanDialogTautanReset(DataPermintaan request, String url) {
+        String nama = request.nama();
+        String pesan = "Halo " + nama + "! 👋\n\n"
+                + "Kami menerima permintaan ubah password untuk akun PinjemDulu Anda.\n\n"
+                + "Untuk melanjutkan proses ubah password, silakan klik tautan berikut:\n\n"
+                + url + "\n\n"
+                + "Catatan:\n"
+                + "- Tautan hanya dapat digunakan satu kali untuk menyelesaikan proses ubah password.\n"
+                + "- Setelah berhasil digunakan, tautan tidak dapat digunakan kembali.\n\n"
+                + "Jika Anda tidak merasa mengajukan permintaan ini, silakan abaikan pesan ini.";
+
+        JTextArea txtPesan = new JTextArea(pesan, 14, 52);
+        txtPesan.setLineWrap(true);
+        txtPesan.setWrapStyleWord(true);
+        txtPesan.setEditable(false);
+        txtPesan.setCaretPosition(0);
+
+        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        panel.add(new JLabel("Tautan Ubah Password"), BorderLayout.NORTH);
+        panel.add(new JScrollPane(txtPesan), BorderLayout.CENTER);
+
+        JButton btnSalin = new JButton("Salin Pesan");
+        JButton btnKonfirmasi = new JButton("Konfirmasi Pengiriman");
+        JButton btnTutup = new JButton("Tutup");
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        panelTombol.add(btnTutup);
+        panelTombol.add(btnSalin);
+        panelTombol.add(btnKonfirmasi);
+        panel.add(panelTombol, BorderLayout.SOUTH);
+
+        JDialog dialog = new JDialog(
+                javax.swing.SwingUtilities.getWindowAncestor(this),
+                "Tautan Ubah Password", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(panel);
+        dialog.setMinimumSize(new Dimension(620, 430));
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+
+        btnSalin.addActionListener(e -> {
+            Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new StringSelection(pesan), null);
+            JOptionPane.showMessageDialog(dialog, "Pesan berhasil disalin.");
+        });
+
+        btnKonfirmasi.addActionListener(e -> {
+            int hasil = JOptionPane.showConfirmDialog(
+                    dialog,
+                    "Pastikan tautan sudah dikirim melalui WhatsApp.\n"
+                    + "Konfirmasi pengiriman sekarang?",
+                    "Konfirmasi Pengiriman",
+                    JOptionPane.YES_NO_OPTION);
+            if (hasil != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            try {
+                PermintaanPasswordDAO.konfirmasiPengiriman(pjNim, request.idRequest());
+                JOptionPane.showMessageDialog(dialog,
+                        "Pengiriman dikonfirmasi. Status request diperbarui.");
+                dialog.dispose();
+                loadRequestPassword();
+            } catch (SQLException ex) {
+                tampilkanError("Gagal mengonfirmasi pengiriman.", ex);
+            }
+        });
+
+        btnTutup.addActionListener(e -> dialog.dispose());
+        dialog.setVisible(true);
+    }
+
+    private String formatTanggal(java.sql.Timestamp tanggal) {
+        if (tanggal == null) {
+            return "-";
+        }
+        return new SimpleDateFormat("dd-MM-yyyy HH:mm").format(new Date(tanggal.getTime()));
+    }
+
+    // Renderer untuk menampilkan dua tombol di kolom Aksi.
+    private class RendererAksiRequest extends JPanel implements TableCellRenderer {
+        private final JButton btnDetail = new JButton("Detail");
+        private final JButton btnSetujui = new JButton("Setujui Perubahan Password");
+
+        RendererAksiRequest() {
+            setLayout(new FlowLayout(FlowLayout.CENTER, 4, 0));
+            add(btnDetail);
+            add(btnSetujui);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(
+                JTable table, Object value, boolean selected, boolean focus,
+                int row, int column) {
+            btnSetujui.setEnabled("Menunggu".equalsIgnoreCase(
+                    String.valueOf(table.getValueAt(row, 4))));
+            return this;
+        }
+    }
+
+    // Editor kolom Aksi menjalankan tombol sesuai baris yang dipilih.
+    private class EditorAksiRequest extends AbstractCellEditor implements TableCellEditor {
+        private final JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
+        private final JButton btnDetail = new JButton("Detail");
+        private final JButton btnSetujui = new JButton("Setujui Perubahan Password");
+        private int barisModel = -1;
+
+        EditorAksiRequest() {
+            panel.add(btnDetail);
+            panel.add(btnSetujui);
+
+            btnDetail.addActionListener(e -> {
+                int baris = barisModel;
+                fireEditingStopped();
+                tampilkanDetailRequest(baris);
+            });
+
+            btnSetujui.addActionListener(e -> {
+                int baris = barisModel;
+                fireEditingStopped();
+                setujuiRequestPassword(baris);
+            });
+        }
+
+        @Override
+        public Component getTableCellEditorComponent(
+                JTable table, Object value, boolean selected, int row, int column) {
+            barisModel = table.convertRowIndexToModel(row);
+            boolean menunggu = "Menunggu".equalsIgnoreCase(
+                    String.valueOf(table.getValueAt(row, 4)));
+            btnSetujui.setEnabled(menunggu);
+            return panel;
+        }
+
+        @Override
+        public Object getCellEditorValue() {
+            return "Detail | Setujui Perubahan Password";
+        }
     }
 
     private void tampilkanError(String pesan, SQLException e) {
