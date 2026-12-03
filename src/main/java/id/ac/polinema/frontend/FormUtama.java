@@ -21,9 +21,14 @@ public class FormUtama extends JFrame {
     private final JPanel panelKonten;
     private final CardLayout cardLayout;
 
+    private FormPeminjaman formPeminjaman;
+    private FormKelolaPeminjaman formKelolaPeminjaman;
+
     private static final String HALAMAN_DASHBOARD = "dashboard";
+    private static final String HALAMAN_PEMINJAMAN = "peminjaman";
     private static final String HALAMAN_KELOLA_PENGGUNA = "kelolaPengguna";
     private static final String HALAMAN_KELOLA_INVENTARIS = "kelolaInventaris";
+    private static final String HALAMAN_KELOLA_PEMINJAMAN = "kelolaPeminjaman";
 
     public FormUtama(Pengguna pengguna) {
         this.pengguna = pengguna;
@@ -47,15 +52,21 @@ public class FormUtama extends JFrame {
         sidebar.add(Box.createVerticalStrut(25));
 
         JButton btnDashboard = buatTombolMenu("Dashboard");
+        JButton btnPeminjaman = buatTombolMenu("Peminjaman");
         JButton btnKelolaPengguna = buatTombolMenu("Kelola Pengguna");
         JButton btnKelolaInventaris = buatTombolMenu("Kelola Inventaris");
+        JButton btnKelolaPeminjaman = buatTombolMenu("Kelola Peminjaman");
         JButton btnKeluar = buatTombolMenu("Keluar");
 
         sidebar.add(btnDashboard);
         sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(btnPeminjaman);
+        sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKelolaPengguna);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKelolaInventaris);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(btnKelolaPeminjaman);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnKeluar);
 
@@ -65,8 +76,10 @@ public class FormUtama extends JFrame {
         panelKonten.add(buatPanelDashboard(), HALAMAN_DASHBOARD);
 
         btnDashboard.addActionListener(e -> cardLayout.show(panelKonten, HALAMAN_DASHBOARD));
+        btnPeminjaman.addActionListener(e -> bukaPeminjaman());
         btnKelolaPengguna.addActionListener(e -> bukaKelolaPengguna());
         btnKelolaInventaris.addActionListener(e -> bukaKelolaInventaris());
+        btnKelolaPeminjaman.addActionListener(e -> bukaKelolaPeminjaman());
         btnKeluar.addActionListener(e -> keluarAplikasi());
 
         add(sidebar, BorderLayout.WEST);
@@ -145,6 +158,40 @@ public class FormUtama extends JFrame {
         }
 
         cardLayout.show(panelKonten, HALAMAN_KELOLA_INVENTARIS);
+    }
+
+    private void bukaPeminjaman() {
+        if (!halamanSudahAda(HALAMAN_PEMINJAMAN)) {
+            formPeminjaman = new FormPeminjaman(
+                    pengguna.getNim(),
+                    pengguna.getNama(),
+                    pengguna.getIdOrganisasi(),
+                    pengguna.getOrganisasi());
+            formPeminjaman.setName(HALAMAN_PEMINJAMAN);
+            panelKonten.add(formPeminjaman, HALAMAN_PEMINJAMAN);
+        } else if (formPeminjaman != null) {
+            formPeminjaman.refreshData();
+        }
+
+        cardLayout.show(panelKonten, HALAMAN_PEMINJAMAN);
+    }
+
+    private void bukaKelolaPeminjaman() {
+        if (!pengguna.isPenanggungJawab()) {
+            tampilkanPeringatanAkses();
+            return;
+        }
+
+        if (!halamanSudahAda(HALAMAN_KELOLA_PEMINJAMAN)) {
+            formKelolaPeminjaman = new FormKelolaPeminjaman(
+                    pengguna.getNim(), pengguna.getIdOrganisasi());
+            formKelolaPeminjaman.setName(HALAMAN_KELOLA_PEMINJAMAN);
+            panelKonten.add(formKelolaPeminjaman, HALAMAN_KELOLA_PEMINJAMAN);
+        } else if (formKelolaPeminjaman != null) {
+            formKelolaPeminjaman.refreshData();
+        }
+
+        cardLayout.show(panelKonten, HALAMAN_KELOLA_PEMINJAMAN);
     }
 
     private boolean halamanSudahAda(String namaHalaman) {

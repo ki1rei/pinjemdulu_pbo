@@ -23,6 +23,20 @@ public class Peminjaman {
     private final String status;
     private final String alasanPenolakan;
     private final String namaPemroses;
+    private final String okiPemilik;
+
+    public record KatalogBarang(
+            int idInventaris,
+            String namaBarang,
+            String okiPemilik,
+            String namaKategori,
+            int jumlahTersedia,
+            int totalUnit) {
+        @Override
+        public String toString() {
+            return namaBarang + " (" + okiPemilik + " - Tersedia: " + jumlahTersedia + "/" + totalUnit + ")";
+        }
+    }
 
     private Peminjaman(
             int idPeminjaman,
@@ -38,7 +52,8 @@ public class Peminjaman {
             String keperluan,
             String status,
             String alasanPenolakan,
-            String namaPemroses) {
+            String namaPemroses,
+            String okiPemilik) {
         this.idPeminjaman = idPeminjaman;
         this.nimPeminjam = nimPeminjam;
         this.namaPeminjam = namaPeminjam;
@@ -53,6 +68,7 @@ public class Peminjaman {
         this.status = status;
         this.alasanPenolakan = alasanPenolakan;
         this.namaPemroses = namaPemroses;
+        this.okiPemilik = okiPemilik;
     }
 
     public static List<Peminjaman> ambilDaftarUntukPj(
@@ -61,7 +77,7 @@ public class Peminjaman {
                 "SELECT id_peminjaman, nim_peminjam, nama_peminjam, oki_peminjam, "
                 + "nama_barang, jumlah_pinjam, tanggal_pengajuan, tgl_mulai, tgl_selesai, "
                 + "tanggal_pengambilan, keperluan, status::text AS status, "
-                + "alasan_penolakan, nama_pemroses "
+                + "alasan_penolakan, nama_pemroses, oki_pemilik "
                 + "FROM v_peminjaman_detail "
                 + "WHERE id_organisasi_pemilik = ? "
                 + "AND (nama_barang ILIKE ? OR nama_peminjam ILIKE ? "
@@ -105,7 +121,8 @@ public class Peminjaman {
                             rs.getString("keperluan"),
                             rs.getString("status"),
                             rs.getString("alasan_penolakan"),
-                            rs.getString("nama_pemroses")));
+                            rs.getString("nama_pemroses"),
+                            rs.getString("oki_pemilik")));
                 }
             }
         }
@@ -158,6 +175,110 @@ public class Peminjaman {
     public Date getTanggalPengambilan() { return tanggalPengambilan; }
     public String getKeperluan() { return keperluan; }
     public String getStatus() { return status; }
+    public static List<Peminjaman> ambilDaftarUntukPeminjam(
+            String nimPeminjam, String filterStatus, String kataCari) throws SQLException {
+        StringBuilder sql = new StringBuilder(
+                "SELECT id_peminjaman, nim_peminjam, nama_peminjam, oki_peminjam, "
+                + "nama_barang, jumlah_pinjam, tanggal_pengajuan, tgl_mulai, tgl_selesai, "
+                + "tanggal_pengambilan, keperluan, status::text AS status, "
+                + "alasan_penolakan, nama_pemroses, oki_pemilik "
+                + "FROM v_peminjaman_detail "
+                + "WHERE nim_peminjam = ? "
+                + "AND (nama_barang ILIKE ? OR oki_pemilik ILIKE ? OR keperluan ILIKE ?) ");
+
+        boolean pakaiFilterStatus = filterStatus != null && !filterStatus.equals("Semua");
+        if (pakaiFilterStatus) {
+            sql.append("AND status::text = ? ");
+        }
+        sql.append("ORDER BY created_at DESC, id_peminjaman DESC");
+
+        List<Peminjaman> daftar = new ArrayList<>();
+        String polaCari = "%" + (kataCari == null ? "" : kataCari.trim()) + "%";
+
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+
+            int idx = 1;
+            ps.setString(idx++, nimPeminjam);
+            ps.setString(idx++, polaCari);
+            ps.setString(idx++, polaCari);
+            ps.setString(idx++, polaCari);
+            if (pakaiFilterStatus) {
+                ps.setString(idx++, filterStatus);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    daftar.add(new Peminjaman(
+                            rs.getInt("id_peminjaman"),
+                            rs.getString("nim_peminjam"),
+                            rs.getString("nama_peminjam"),
+                            rs.getString("oki_peminjam"),
+                            rs.getString("nama_barang"),
+                            rs.getInt("jumlah_pinjam"),
+                            rs.getDate("tanggal_pengajuan"),
+                            rs.getDate("tgl_mulai"),
+                            rs.getDate("tgl_selesai"),
+                            rs.getDate("tanggal_pengambilan"),
+                            rs.getString("keperluan"),
+                            rs.getString("status"),
+                            rs.getString("alasan_penolakan"),
+                            rs.getString("nama_pemroses"),
+                            rs.getString("oki_pemilik")));
+                }
+            }
+        }
+        return daftar;
+    }
+
+    public static List<KatalogBarang> ambilKatalogUntukPeminjam(int idOrganisasiPengguna) throws SQLException {
+        String sql = "SELECT id_inventaris, nama_barang, singkatan, nama_kategori, jumlah_tersedia, total_unit "
+                + "FROM v_katalog_inventaris "
+                + "WHERE id_organisasi <> ? "
+                + "ORDER BY singkatan, nama_barang";
+
+        List<KatalogBarang> daftar = new ArrayList<>();
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idOrganisasiPengguna);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    daftar.add(new KatalogBarang(
+                            rs.getInt("id_inventaris"),
+                            rs.getString("nama_barang"),
+                            rs.getString("singkatan"),
+                            rs.getString("nama_kategori"),
+                            rs.getInt("jumlah_tersedia"),
+                            rs.getInt("total_unit")));
+                }
+            }
+        }
+        return daftar;
+    }
+
+    public static int ajukan(
+            String nimPeminjam,
+            int idInventaris,
+            int jumlah,
+            Date tglMulai,
+            Date tglSelesai,
+            String keperluan) throws SQLException {
+        String sql = "SELECT sp_ajukan_peminjaman(?, ?, ?, ?, ?, ?)";
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nimPeminjam);
+            ps.setInt(2, idInventaris);
+            ps.setInt(3, jumlah);
+            ps.setDate(4, tglMulai);
+            ps.setDate(5, tglSelesai);
+            ps.setString(6, keperluan);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : -1;
+            }
+        }
+    }
+
     public String getAlasanPenolakan() { return alasanPenolakan; }
     public String getNamaPemroses() { return namaPemroses; }
+    public String getOkiPemilik() { return okiPemilik; }
 }

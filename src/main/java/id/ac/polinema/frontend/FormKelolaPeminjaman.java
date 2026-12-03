@@ -21,6 +21,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
@@ -72,6 +73,7 @@ public class FormKelolaPeminjaman extends JPanel {
         };
 
         tabel = new JTable(model);
+        tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
 
         JPanel panelBawah = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -98,6 +100,10 @@ public class FormKelolaPeminjaman extends JPanel {
         btnTolak.addActionListener(e -> tolakPeminjaman());
         btnPengambilan.addActionListener(e -> catatPengambilan());
 
+        loadData();
+    }
+
+    public void refreshData() {
         loadData();
     }
 
@@ -293,7 +299,12 @@ public class FormKelolaPeminjaman extends JPanel {
             JFileChooser chooser = new JFileChooser();
             chooser.setFileFilter(new FileNameExtensionFilter("Gambar (JPG/PNG)", "jpg", "jpeg", "png"));
             if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-                txtFoto.setText(chooser.getSelectedFile().getAbsolutePath());
+                java.io.File file = chooser.getSelectedFile();
+                if (file.length() > 2L * 1024 * 1024) {
+                    JOptionPane.showMessageDialog(this, "Ukuran foto maksimal 2 MB.");
+                    return;
+                }
+                txtFoto.setText(file.getAbsolutePath());
             }
         });
 
@@ -333,6 +344,17 @@ public class FormKelolaPeminjaman extends JPanel {
             return;
         }
 
+        if (p.getTglMulai() != null && tanggal.before(p.getTglMulai())) {
+            JOptionPane.showMessageDialog(this,
+                    "Tanggal pengambilan tidak boleh sebelum tanggal mulai (" + p.getTglMulai() + ").");
+            return;
+        }
+        if (p.getTglSelesai() != null && tanggal.after(p.getTglSelesai())) {
+            JOptionPane.showMessageDialog(this,
+                    "Tanggal pengambilan tidak boleh melebihi tanggal selesai (" + p.getTglSelesai() + ").");
+            return;
+        }
+
         try {
             Peminjaman.catatPengambilan(p.getIdPeminjaman(), pjNim, tanggal, fotoPath);
             JOptionPane.showMessageDialog(this,
@@ -344,7 +366,9 @@ public class FormKelolaPeminjaman extends JPanel {
     }
 
     private void tampilkanError(String pesan, SQLException e) {
-        String detail = e.getMessage() == null ? "" : e.getMessage();
+        String detail = "P0001".equals(e.getSQLState()) && e.getMessage() != null
+                ? e.getMessage().split("\n")[0].replace("ERROR: ", "")
+                : (e.getMessage() == null ? "" : e.getMessage());
         JOptionPane.showMessageDialog(
                 this,
                 pesan + "\n" + detail,
