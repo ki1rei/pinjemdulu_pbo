@@ -16,11 +16,20 @@ public class Inventaris {
     private String deskripsi;
     private String fotoPath;
     private int jumlahTersedia;
+    private String ketersediaan;
 
     public Inventaris(
             int idInventaris, int idOrganisasi, int idKategori,
             String namaBarang, int totalUnit, String kondisi,
             String deskripsi, String fotoPath, int jumlahTersedia) {
+        this(idInventaris, idOrganisasi, idKategori, namaBarang, totalUnit, kondisi,
+                deskripsi, fotoPath, jumlahTersedia, jumlahTersedia > 0 ? "Tersedia" : "Dipinjam");
+    }
+
+    public Inventaris(
+            int idInventaris, int idOrganisasi, int idKategori,
+            String namaBarang, int totalUnit, String kondisi,
+            String deskripsi, String fotoPath, int jumlahTersedia, String ketersediaan) {
 
         this.idInventaris = idInventaris;
         this.idOrganisasi = idOrganisasi;
@@ -31,6 +40,7 @@ public class Inventaris {
         this.deskripsi = deskripsi;
         this.fotoPath = fotoPath;
         this.jumlahTersedia = jumlahTersedia;
+        this.ketersediaan = ketersediaan;
     }
 
     // Mengambil data inventaris berdasarkan organisasi dan filter.
@@ -43,7 +53,7 @@ public class Inventaris {
         StringBuilder sql = new StringBuilder(
                 "SELECT id_inventaris, id_organisasi, id_kategori, " +
                 "nama_barang, total_unit, kondisi::text AS kondisi, " +
-                "deskripsi, foto_path, jumlah_tersedia " +
+                "deskripsi, foto_path, jumlah_tersedia, ketersediaan " +
                 "FROM v_inventaris WHERE id_organisasi = ?"
         );
 
@@ -63,7 +73,7 @@ public class Inventaris {
             sql.append(" AND id_kategori = ?");
         }
 
-        sql.append(" ORDER BY nama_barang");
+        sql.append(" ORDER BY id_inventaris DESC");
 
         try (Connection conn = DBHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
@@ -99,7 +109,8 @@ public class Inventaris {
                             rs.getString("kondisi"),
                             rs.getString("deskripsi"),
                             rs.getString("foto_path"),
-                            rs.getInt("jumlah_tersedia")
+                            rs.getInt("jumlah_tersedia"),
+                            rs.getString("ketersediaan")
                     ));
                 }
             }
@@ -207,5 +218,9 @@ public class Inventaris {
 
     public int getJumlahTersedia() {
         return jumlahTersedia;
+    }
+
+    public String getKetersediaan() {
+        return ketersediaan;
     }
 }
