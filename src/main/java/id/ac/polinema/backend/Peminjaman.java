@@ -71,8 +71,31 @@ public class Peminjaman {
         this.okiPemilik = okiPemilik;
     }
 
+    public static List<String> ambilDaftarOki() throws SQLException {
+        List<String> daftar = new ArrayList<>();
+        daftar.add("Semua");
+        String sql = "SELECT singkatan FROM organisasi ORDER BY singkatan";
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                daftar.add(rs.getString("singkatan"));
+            }
+        }
+        return daftar;
+    }
+
     public static List<Peminjaman> ambilDaftarUntukPj(
             int idOrganisasiPemilik, String filterStatus, String kataCari) throws SQLException {
+        return ambilDaftarUntukPj(idOrganisasiPemilik, "Semua", null, filterStatus, kataCari);
+    }
+
+    public static List<Peminjaman> ambilDaftarUntukPj(
+            int idOrganisasiPemilik,
+            String filterOki,
+            Date filterTanggal,
+            String filterStatus,
+            String kataCari) throws SQLException {
         StringBuilder sql = new StringBuilder(
                 "SELECT id_peminjaman, nim_peminjam, nama_peminjam, oki_peminjam, "
                 + "nama_barang, jumlah_pinjam, tanggal_pengajuan, tgl_mulai, tgl_selesai, "
@@ -80,10 +103,20 @@ public class Peminjaman {
                 + "alasan_penolakan, nama_pemroses, oki_pemilik "
                 + "FROM v_peminjaman_detail "
                 + "WHERE id_organisasi_pemilik = ? "
+                + "AND status::text IN ('Diajukan', 'Disetujui', 'Dipinjam', 'Ditolak') "
                 + "AND (nama_barang ILIKE ? OR nama_peminjam ILIKE ? "
                 + "OR nim_peminjam ILIKE ? OR oki_peminjam ILIKE ?) ");
 
+        boolean pakaiFilterOki = filterOki != null && !filterOki.equals("Semua");
+        boolean pakaiFilterTanggal = filterTanggal != null;
         boolean pakaiFilterStatus = filterStatus != null && !filterStatus.equals("Semua");
+
+        if (pakaiFilterOki) {
+            sql.append("AND oki_peminjam = ? ");
+        }
+        if (pakaiFilterTanggal) {
+            sql.append("AND tgl_mulai <= ? AND tgl_selesai >= ? ");
+        }
         if (pakaiFilterStatus) {
             sql.append("AND status::text = ? ");
         }
@@ -101,6 +134,13 @@ public class Peminjaman {
             ps.setString(idx++, polaCari);
             ps.setString(idx++, polaCari);
             ps.setString(idx++, polaCari);
+            if (pakaiFilterOki) {
+                ps.setString(idx++, filterOki);
+            }
+            if (pakaiFilterTanggal) {
+                ps.setDate(idx++, filterTanggal);
+                ps.setDate(idx++, filterTanggal);
+            }
             if (pakaiFilterStatus) {
                 ps.setString(idx++, filterStatus);
             }
@@ -163,18 +203,6 @@ public class Peminjaman {
         }
     }
 
-    public int getIdPeminjaman() { return idPeminjaman; }
-    public String getNimPeminjam() { return nimPeminjam; }
-    public String getNamaPeminjam() { return namaPeminjam; }
-    public String getOkiPeminjam() { return okiPeminjam; }
-    public String getNamaBarang() { return namaBarang; }
-    public int getJumlahPinjam() { return jumlahPinjam; }
-    public Date getTanggalPengajuan() { return tanggalPengajuan; }
-    public Date getTglMulai() { return tglMulai; }
-    public Date getTglSelesai() { return tglSelesai; }
-    public Date getTanggalPengambilan() { return tanggalPengambilan; }
-    public String getKeperluan() { return keperluan; }
-    public String getStatus() { return status; }
     public static List<Peminjaman> ambilDaftarUntukPeminjam(
             String nimPeminjam, String filterStatus, String kataCari) throws SQLException {
         StringBuilder sql = new StringBuilder(
@@ -184,6 +212,7 @@ public class Peminjaman {
                 + "alasan_penolakan, nama_pemroses, oki_pemilik "
                 + "FROM v_peminjaman_detail "
                 + "WHERE nim_peminjam = ? "
+                + "AND status::text IN ('Diajukan', 'Disetujui', 'Dipinjam', 'Ditolak') "
                 + "AND (nama_barang ILIKE ? OR oki_pemilik ILIKE ? OR keperluan ILIKE ?) ");
 
         boolean pakaiFilterStatus = filterStatus != null && !filterStatus.equals("Semua");
@@ -278,6 +307,18 @@ public class Peminjaman {
         }
     }
 
+    public int getIdPeminjaman() { return idPeminjaman; }
+    public String getNimPeminjam() { return nimPeminjam; }
+    public String getNamaPeminjam() { return namaPeminjam; }
+    public String getOkiPeminjam() { return okiPeminjam; }
+    public String getNamaBarang() { return namaBarang; }
+    public int getJumlahPinjam() { return jumlahPinjam; }
+    public Date getTanggalPengajuan() { return tanggalPengajuan; }
+    public Date getTglMulai() { return tglMulai; }
+    public Date getTglSelesai() { return tglSelesai; }
+    public Date getTanggalPengambilan() { return tanggalPengambilan; }
+    public String getKeperluan() { return keperluan; }
+    public String getStatus() { return status; }
     public String getAlasanPenolakan() { return alasanPenolakan; }
     public String getNamaPemroses() { return namaPemroses; }
     public String getOkiPemilik() { return okiPemilik; }
