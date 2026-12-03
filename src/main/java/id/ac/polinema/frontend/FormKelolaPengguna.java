@@ -15,7 +15,6 @@ import java.awt.datatransfer.StringSelection;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import javax.swing.AbstractCellEditor;
 import javax.swing.BorderFactory;
@@ -225,24 +224,39 @@ public class FormKelolaPengguna extends JPanel {
         isi.add(new JLabel("Status Akun"));
         isi.add(cmbStatus);
 
-        Object[] tombol = {"Reset", "Terapkan"};
-        JOptionPane dialog = new JOptionPane(
-                isi, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION,
-                null, tombol, tombol[1]);
-        javax.swing.JDialog jDialog = dialog.createDialog(this, "Filter Kelola Pengguna");
-        jDialog.setVisible(true);
-        Object hasil = dialog.getValue();
-        jDialog.dispose();
+        JDialog dialog = new JDialog(
+                javax.swing.SwingUtilities.getWindowAncestor(this),
+                "Filter Kelola Pengguna", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setLayout(new BorderLayout(10, 10));
+        dialog.add(isi, BorderLayout.CENTER);
 
-        if ("Reset".equals(hasil)) {
-            filterRolePengguna = "Semua";
-            filterStatusPengguna = "Semua";
-            loadPengguna();
-        } else if ("Terapkan".equals(hasil)) {
+        JButton btnReset = new JButton("Reset");
+        JButton btnTerapkan = new JButton("Terapkan");
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        panelTombol.add(btnReset);
+        panelTombol.add(btnTerapkan);
+        dialog.add(panelTombol, BorderLayout.SOUTH);
+
+        // Reset hanya mengembalikan pilihan combo. Popup tetap terbuka.
+        btnReset.addActionListener(e -> {
+            cmbRole.setSelectedItem("Semua");
+            cmbStatus.setSelectedItem("Semua");
+        });
+
+        btnTerapkan.addActionListener(e -> {
             filterRolePengguna = cmbRole.getSelectedItem().toString();
             filterStatusPengguna = cmbStatus.getSelectedItem().toString();
             loadPengguna();
-        }
+            dialog.dispose();
+        });
+
+        isi.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 12));
+        panelTombol.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
+        dialog.pack();
+        dialog.setMinimumSize(new Dimension(360, dialog.getPreferredSize().height));
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     private void tambahPengguna() {
@@ -256,31 +270,36 @@ public class FormKelolaPengguna extends JPanel {
 
         JPanel form = buatFormPengguna(
                 txtNama, txtNim, txtWhatsapp, txtOrganisasi, cmbRole);
+        JButton btnSimpan = new JButton("Simpan");
+        JButton btnBatal = new JButton("Batal");
+        JDialog dialog = buatDialogFormPengguna(
+                "Tambah Pengguna", form, btnSimpan, btnBatal);
 
-        int hasil = JOptionPane.showConfirmDialog(
-                this, form, "Tambah Pengguna",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (hasil != JOptionPane.OK_OPTION) {
-            return;
-        }
+        btnSimpan.addActionListener(e -> {
+            String nama = txtNama.getText().trim();
+            String nim = txtNim.getText().trim();
+            String whatsapp = txtWhatsapp.getText().trim();
 
-        String nama = txtNama.getText().trim();
-        String nim = txtNim.getText().trim();
-        String whatsapp = txtWhatsapp.getText().trim();
+            if (!validasiInput(dialog, nama, nim, whatsapp)) {
+                return;
+            }
 
-        if (!validasiInput(nama, nim, whatsapp)) {
-            return;
-        }
+            try {
+                PenggunaDAO.tambah(
+                        pjNim, nim, nama, idOrganisasi,
+                        cmbRole.getSelectedItem().toString(), whatsapp);
+                JOptionPane.showMessageDialog(dialog, "Pengguna berhasil ditambahkan.");
+                dialog.dispose();
+                loadPengguna();
+            } catch (SQLException ex) {
+                // Dialog tambah tetap terbuka agar pengguna dapat memperbaiki input.
+                JOptionPane.showMessageDialog(
+                        dialog, pesanErrorSimpanPengguna(ex),
+                        "Gagal Menambah Pengguna", JOptionPane.ERROR_MESSAGE);
+            }
+        });
 
-        try {
-            PenggunaDAO.tambah(
-                    pjNim, nim, nama, idOrganisasi,
-                    cmbRole.getSelectedItem().toString(), whatsapp);
-            JOptionPane.showMessageDialog(this, "Pengguna berhasil ditambahkan.");
-            loadPengguna();
-        } catch (SQLException e) {
-            tampilkanError("Gagal menambahkan pengguna.", e);
-        }
+        dialog.setVisible(true);
     }
 
     private void editPengguna() {
@@ -303,36 +322,67 @@ public class FormKelolaPengguna extends JPanel {
 
         JPanel form = buatFormPengguna(
                 txtNama, txtNim, txtWhatsapp, txtOrganisasi, cmbRole);
+        JButton btnSimpan = new JButton("Simpan");
+        JButton btnBatal = new JButton("Batal");
+        JDialog dialog = buatDialogFormPengguna(
+                "Edit Pengguna", form, btnSimpan, btnBatal);
 
-        int hasil = JOptionPane.showConfirmDialog(
-                this, form, "Edit Pengguna",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (hasil != JOptionPane.OK_OPTION) {
-            return;
-        }
+        btnSimpan.addActionListener(e -> {
+            String namaBaru = txtNama.getText().trim();
+            String nimBaru = txtNim.getText().trim();
+            String whatsappBaru = txtWhatsapp.getText().trim();
 
-        String namaBaru = txtNama.getText().trim();
-        String nimBaru = txtNim.getText().trim();
-        String whatsappBaru = txtWhatsapp.getText().trim();
+            if (!validasiInput(dialog, namaBaru, nimBaru, whatsappBaru)) {
+                return;
+            }
 
-        if (!validasiInput(namaBaru, nimBaru, whatsappBaru)) {
-            return;
-        }
+            try {
+                PenggunaDAO.ubah(
+                        pjNim,
+                        dipilih.nim(),
+                        nimBaru,
+                        namaBaru,
+                        idOrganisasi,
+                        cmbRole.getSelectedItem().toString(),
+                        whatsappBaru);
+                JOptionPane.showMessageDialog(dialog, "Data pengguna berhasil diperbarui.");
+                dialog.dispose();
+                loadPengguna();
+            } catch (SQLException ex) {
+                // Dialog edit tetap terbuka agar NIM atau data lain dapat diperbaiki.
+                JOptionPane.showMessageDialog(
+                        dialog, pesanErrorSimpanPengguna(ex),
+                        "Gagal Mengubah Pengguna", JOptionPane.ERROR_MESSAGE);
+            }
+        });
 
-        try {
-            PenggunaDAO.ubah(
-                    pjNim,
-                    dipilih.nim(),
-                    nimBaru,
-                    namaBaru,
-                    idOrganisasi,
-                    cmbRole.getSelectedItem().toString(),
-                    whatsappBaru);
-            JOptionPane.showMessageDialog(this, "Data pengguna berhasil diperbarui.");
-            loadPengguna();
-        } catch (SQLException e) {
-            tampilkanError("Gagal mengubah data pengguna.", e);
-        }
+        dialog.setVisible(true);
+    }
+
+    private JDialog buatDialogFormPengguna(
+            String judul, JPanel form, JButton btnSimpan, JButton btnBatal) {
+
+        JDialog dialog = new JDialog(
+                javax.swing.SwingUtilities.getWindowAncestor(this),
+                judul, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setLayout(new BorderLayout(10, 10));
+
+        form.setBorder(BorderFactory.createEmptyBorder(14, 14, 6, 14));
+        dialog.add(form, BorderLayout.CENTER);
+
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        panelTombol.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
+        panelTombol.add(btnBatal);
+        panelTombol.add(btnSimpan);
+        dialog.add(panelTombol, BorderLayout.SOUTH);
+
+        btnBatal.addActionListener(e -> dialog.dispose());
+
+        dialog.getRootPane().setDefaultButton(btnSimpan);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        return dialog;
     }
 
     private void ubahStatusPengguna() {
@@ -368,18 +418,50 @@ public class FormKelolaPengguna extends JPanel {
         }
     }
 
-    private boolean validasiInput(String nama, String nim, String whatsapp) {
+    private boolean validasiInput(Component parent, String nama, String nim, String whatsapp) {
         if (nama.isEmpty() || nim.isEmpty() || whatsapp.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Nama, NIM, dan nomor WhatsApp wajib diisi.");
+            JOptionPane.showMessageDialog(parent,
+                    "Nama, NIM, dan nomor WhatsApp wajib diisi.",
+                    "Validasi Data", JOptionPane.WARNING_MESSAGE);
             return false;
         }
         if (!nim.matches("\\d{12}")) {
-            JOptionPane.showMessageDialog(this,
-                    "NIM harus terdiri dari tepat 12 angka.");
+            JOptionPane.showMessageDialog(parent,
+                    "NIM harus terdiri dari tepat 12 angka.",
+                    "Validasi NIM", JOptionPane.WARNING_MESSAGE);
             return false;
         }
         return true;
+    }
+
+    private String pesanErrorSimpanPengguna(SQLException error) {
+        StringBuilder seluruhPesan = new StringBuilder();
+        SQLException saatIni = error;
+        boolean duplikat = false;
+
+        while (saatIni != null) {
+            if ("23505".equals(saatIni.getSQLState())) {
+                duplikat = true;
+            }
+            if (saatIni.getMessage() != null) {
+                seluruhPesan.append(saatIni.getMessage()).append(' ');
+            }
+            saatIni = saatIni.getNextException();
+        }
+
+        String pesanKecil = seluruhPesan.toString().toLowerCase();
+        if (duplikat
+                || pesanKecil.contains("duplicate key")
+                || pesanKecil.contains("unique constraint")
+                || pesanKecil.contains("sudah terdaftar")
+                || pesanKecil.contains("sudah digunakan")
+                || pesanKecil.contains("already exists")) {
+            return "NIM sudah terdaftar. Silakan gunakan NIM lain.";
+        }
+
+        String detail = error.getMessage() == null
+                ? "Terjadi kesalahan pada database." : error.getMessage();
+        return "Data pengguna gagal disimpan. Periksa kembali data yang dimasukkan.\n" + detail;
     }
 
     private JPanel buatFormPengguna(
@@ -424,8 +506,7 @@ public class FormKelolaPengguna extends JPanel {
             }
         } catch (SQLException e) {
             tampilkanError(
-                    "Gagal mengambil daftar request password. Periksa kontrak database "
-                    + "v_request_lupa_password pada README.", e);
+                    "Gagal mengambil daftar request password. Pastikan view v_request_password_detail tersedia dan akun database memiliki akses.", e);
         }
     }
 
@@ -438,22 +519,35 @@ public class FormKelolaPengguna extends JPanel {
         isi.add(new JLabel("Status"));
         isi.add(cmbStatus);
 
-        Object[] tombol = {"Reset", "Terapkan"};
-        JOptionPane dialog = new JOptionPane(
-                isi, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION,
-                null, tombol, tombol[1]);
-        JDialog jDialog = dialog.createDialog(this, "Filter Request Password");
-        jDialog.setVisible(true);
-        Object hasil = dialog.getValue();
-        jDialog.dispose();
+        JDialog dialog = new JDialog(
+                javax.swing.SwingUtilities.getWindowAncestor(this),
+                "Filter Request Password", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setLayout(new BorderLayout(10, 10));
+        isi.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 12));
+        dialog.add(isi, BorderLayout.CENTER);
 
-        if ("Reset".equals(hasil)) {
-            filterStatusRequest = "Semua Status";
-            loadRequestPassword();
-        } else if ("Terapkan".equals(hasil)) {
+        JButton btnReset = new JButton("Reset");
+        JButton btnTerapkan = new JButton("Terapkan");
+        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        panelTombol.setBorder(BorderFactory.createEmptyBorder(0, 8, 8, 8));
+        panelTombol.add(btnReset);
+        panelTombol.add(btnTerapkan);
+        dialog.add(panelTombol, BorderLayout.SOUTH);
+
+        // Reset hanya mengatur ulang pilihan dan membiarkan popup tetap terbuka.
+        btnReset.addActionListener(e -> cmbStatus.setSelectedItem("Semua Status"));
+
+        btnTerapkan.addActionListener(e -> {
             filterStatusRequest = cmbStatus.getSelectedItem().toString();
             loadRequestPassword();
-        }
+            dialog.dispose();
+        });
+
+        dialog.pack();
+        dialog.setMinimumSize(new Dimension(340, dialog.getPreferredSize().height));
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     private void tampilkanDetailRequest(int barisModel) {
@@ -488,6 +582,9 @@ public class FormKelolaPengguna extends JPanel {
             String token = PermintaanPasswordDAO.buatTautanReset(pjNim, request.idRequest());
             String url = URL_RESET_PASSWORD + token;
             tampilkanDialogTautanReset(request, url);
+            // sp_proses_request_password sudah mengubah status menjadi Dikonfirmasi.
+            // Muat ulang setelah dialog ditutup agar tabel mengikuti status database.
+            loadRequestPassword();
         } catch (SQLException e) {
             tampilkanError("Gagal membuat tautan ubah password.", e);
         }
@@ -550,11 +647,10 @@ public class FormKelolaPengguna extends JPanel {
             }
 
             try {
-                PermintaanPasswordDAO.konfirmasiPengiriman(pjNim, request.idRequest());
+                PermintaanPasswordDAO.konfirmasiPengiriman(request.idRequest(), pjNim, pesan);
                 JOptionPane.showMessageDialog(dialog,
                         "Pengiriman dikonfirmasi. Status request diperbarui.");
                 dialog.dispose();
-                loadRequestPassword();
             } catch (SQLException ex) {
                 tampilkanError("Gagal mengonfirmasi pengiriman.", ex);
             }
@@ -564,11 +660,11 @@ public class FormKelolaPengguna extends JPanel {
         dialog.setVisible(true);
     }
 
-    private String formatTanggal(java.sql.Timestamp tanggal) {
+    private String formatTanggal(java.sql.Date tanggal) {
         if (tanggal == null) {
             return "-";
         }
-        return new SimpleDateFormat("dd-MM-yyyy HH:mm").format(new Date(tanggal.getTime()));
+        return new SimpleDateFormat("dd-MM-yyyy").format(tanggal);
     }
 
     // Renderer untuk menampilkan dua tombol di kolom Aksi.
