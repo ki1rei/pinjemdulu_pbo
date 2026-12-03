@@ -1,6 +1,7 @@
 package id.ac.polinema.frontend;
 
 import id.ac.polinema.backend.Pengguna;
+import java.awt.Component;
 import java.sql.SQLException;
 import java.util.Random;
 import javax.swing.JButton;
@@ -118,26 +119,14 @@ public class FormLogin {
             }
         });
 
-        btnLupaPassword.addActionListener(e -> {
-            String nim = JOptionPane.showInputDialog(frame, "Masukkan NIM", txtNim.getText().trim());
-            if (nim == null || nim.isBlank()) return;
-            String noWa = JOptionPane.showInputDialog(frame, "Masukkan nomor WhatsApp terdaftar");
-            if (noWa == null || noWa.isBlank()) return;
-
-            try {
-                Pengguna.ajukanLupaPassword(nim.trim(), noWa.trim());
-                JOptionPane.showMessageDialog(frame,
-                        "Permintaan terkirim. Tunggu konfirmasi Penanggung Jawab.");
-            } catch (SQLException ex) {
-                tampilkanError(frame, "Pengajuan gagal", ex);
-            }
-        });
+        btnLupaPassword.addActionListener(e ->
+                new FormLupaPassword(frame, txtNim.getText().trim()).setVisible(true));
 
         frame.getRootPane().setDefaultButton(btnMasuk);
         frame.setVisible(true);
     }
 
-    private static void tampilkanError(JFrame frame, String judul, SQLException ex) {
+    static void tampilkanError(Component frame, String judul, SQLException ex) {
         // P0001 = pesan dari RAISE EXCEPTION di function database
         String pesan = "P0001".equals(ex.getSQLState())
                 ? ex.getMessage().split("\n")[0].replace("ERROR: ", "")
