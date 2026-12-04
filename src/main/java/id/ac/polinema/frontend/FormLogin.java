@@ -1,7 +1,10 @@
 package id.ac.polinema.frontend;
 
 import id.ac.polinema.backend.Pengguna;
+import java.awt.Color;
 import java.awt.Component;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.sql.SQLException;
 import java.util.Random;
 import javax.swing.JButton;
@@ -10,12 +13,15 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.SwingWorker;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.text.AbstractDocument;
 
 public class FormLogin {
     public static void main(String[] args) {
         JFrame frame = new JFrame("Login PinjemDulu");
-        frame.setSize(400, 460);
+        frame.setSize(400, 478);
         frame.setLocationRelativeTo(null);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -41,46 +47,66 @@ public class FormLogin {
         txtNim.setBounds(40, 111, 305, 28);
         frame.add(txtNim);
 
+        // Teks status pengajuan reset password (di bawah NIM, kosong secara default)
+        JLabel lblStatusReset = new JLabel("");
+        lblStatusReset.setFont(lblStatusReset.getFont().deriveFont(11f));
+        lblStatusReset.setBounds(40, 141, 305, 16);
+        frame.add(lblStatusReset);
+
+        // NIM selesai diketik (kolom kehilangan fokus) -> cek status pengajuan
+        txtNim.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                periksaStatusReset(txtNim, lblStatusReset);
+            }
+        });
+        // NIM diubah -> hapus teks status lama agar tidak salah tampil
+        txtNim.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { lblStatusReset.setText(""); }
+            @Override public void removeUpdate(DocumentEvent e) { lblStatusReset.setText(""); }
+            @Override public void changedUpdate(DocumentEvent e) { lblStatusReset.setText(""); }
+        });
+
         // Input Password + Tombol Show
         JLabel lblPassword = new JLabel("Password");
-        lblPassword.setBounds(40, 148, 100, 20);
+        lblPassword.setBounds(40, 166, 100, 20);
         frame.add(lblPassword);
 
         JPasswordField txtPassword = new JPasswordField();
-        txtPassword.setBounds(40, 171, 220, 28);
+        txtPassword.setBounds(40, 189, 220, 28);
         frame.add(txtPassword);
 
         JButton btnShow = new JButton("Show");
-        btnShow.setBounds(268, 171, 77, 28);
+        btnShow.setBounds(268, 189, 77, 28);
         frame.add(btnShow);
 
         // Tombol Lupa Password
         JButton btnLupaPassword = new JButton("Lupa Password?");
-        btnLupaPassword.setBounds(195, 208, 150, 26);
+        btnLupaPassword.setBounds(195, 226, 150, 26);
         frame.add(btnLupaPassword);
 
         // Input Captcha + Tombol Refresh
         JLabel lblCaptcha = new JLabel("Captcha");
-        lblCaptcha.setBounds(40, 244, 100, 20);
+        lblCaptcha.setBounds(40, 262, 100, 20);
         frame.add(lblCaptcha);
 
         JTextField txtKodeCaptcha = new JTextField(buatCaptcha());
         txtKodeCaptcha.setEditable(false);
         txtKodeCaptcha.setHorizontalAlignment(JTextField.CENTER);
-        txtKodeCaptcha.setBounds(40, 267, 220, 28);
+        txtKodeCaptcha.setBounds(40, 285, 220, 28);
         frame.add(txtKodeCaptcha);
 
         JButton btnRefresh = new JButton("Refresh");
-        btnRefresh.setBounds(268, 267, 77, 28);
+        btnRefresh.setBounds(268, 285, 77, 28);
         frame.add(btnRefresh);
 
         JTextField txtInputCaptcha = new JTextField();
-        txtInputCaptcha.setBounds(40, 303, 305, 28);
+        txtInputCaptcha.setBounds(40, 321, 305, 28);
         frame.add(txtInputCaptcha);
 
         // Tombol Masuk
         JButton btnMasuk = new JButton("Masuk");
-        btnMasuk.setBounds(40, 350, 305, 32);
+        btnMasuk.setBounds(40, 368, 305, 32);
         frame.add(btnMasuk);
 
         // ===== Aksi tombol =====
@@ -122,11 +148,57 @@ public class FormLogin {
             }
         });
 
-        btnLupaPassword.addActionListener(e ->
-                new FormLupaPassword(frame, txtNim.getText().trim()).setVisible(true));
+        btnLupaPassword.addActionListener(e -> {
+            new FormLupaPassword(frame, txtNim.getText().trim()).setVisible(true);
+            // dialog ditutup -> segarkan status (pengajuan baru langsung tampil merah)
+            periksaStatusReset(txtNim, lblStatusReset);
+        });
 
         frame.getRootPane().setDefaultButton(btnMasuk);
         frame.setVisible(true);
+    }
+
+    // Memeriksa status pengajuan reset password di background agar form tidak macet.
+    private static void periksaStatusReset(JTextField txtNim, JLabel lblStatus) {
+        String nim = txtNim.getText().trim();
+        if (nim.isEmpty()) {
+            lblStatus.setText("");
+            return;
+        }
+        new SwingWorker<Pengguna.StatusReset, Void>() {
+            @Override
+            protected Pengguna.StatusReset doInBackground() throws Exception {
+                return Pengguna.cekStatusReset(nim);
+            }
+
+            @Override
+            protected void done() {
+                // abaikan hasil lama kalau NIM sudah diganti saat query berjalan
+                if (!nim.equals(txtNim.getText().trim())) {
+                    return;
+                }
+                try {
+                    tampilkanStatusReset(lblStatus, get());
+                } catch (Exception ex) {
+                    // gagal cek -> tidak menampilkan apa pun, login tetap normal
+                    lblStatus.setText("");
+                }
+            }
+        }.execute();
+    }
+
+    private static void tampilkanStatusReset(JLabel lbl, Pengguna.StatusReset status) {
+        switch (status) {
+            case DISETUJUI -> {
+                lbl.setForeground(new Color(0, 128, 0));
+                lbl.setText("Password sudah direset menyesuaikan NIM");
+            }
+            case MENUNGGU -> {
+                lbl.setForeground(new Color(200, 0, 0));
+                lbl.setText("Pengajuan reset password belum disetujui");
+            }
+            default -> lbl.setText("");
+        }
     }
 
     static void tampilkanError(Component frame, String judul, SQLException ex) {
