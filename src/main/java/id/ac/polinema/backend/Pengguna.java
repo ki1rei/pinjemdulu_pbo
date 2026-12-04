@@ -50,6 +50,28 @@ public class Pengguna {
         }
     }
 
+    // Status pengajuan reset password terbaru milik sebuah NIM.
+    public enum StatusReset { TIDAK_ADA, MENUNGGU, DISETUJUI }
+
+    // Memeriksa pengajuan reset password TERAKHIR dari NIM ini.
+    // Status 'Dikonfirmasi' di database berarti sudah disetujui Penanggung Jawab.
+    public static StatusReset cekStatusReset(String nim) throws SQLException {
+        String sql = "SELECT status::text FROM v_request_password_detail "
+                   + "WHERE nim = ? ORDER BY id_request_password DESC LIMIT 1";
+        try (var c = DBHelper.getConnection();
+             var ps = c.prepareStatement(sql)) {
+            ps.setString(1, nim);
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return StatusReset.TIDAK_ADA;
+                }
+                return "Dikonfirmasi".equals(rs.getString(1))
+                        ? StatusReset.DISETUJUI
+                        : StatusReset.MENUNGGU;
+            }
+        }
+    }
+
     // Nilai enum role_pengguna: 'Peminjam' dan 'Penanggung Jawab'
     public boolean isPenanggungJawab() {
         return "Penanggung Jawab".equals(role);
