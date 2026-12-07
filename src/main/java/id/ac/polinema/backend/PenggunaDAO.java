@@ -119,4 +119,45 @@ public class PenggunaDAO {
             ps.execute();
         }
     }
+
+    /** Membaca nomor WhatsApp dari kolom pengguna.no_whatsapp. */
+    public static String ambilNoWhatsapp(String nim) throws SQLException {
+        String sql = "SELECT no_whatsapp FROM public.pengguna WHERE nim = ?";
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nim);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("no_whatsapp") : null;
+            }
+        }
+    }
+
+    /**
+     * Memanggil fungsi database resmi. Password disimpan sebagai password_hash
+     * bcrypt oleh sp_ubah_password, bukan pada kolom password.
+     */
+    public static void ubahPasswordProfil(
+            String nim, String passwordSaatIni, String passwordBaru) throws SQLException {
+        String sql = "SELECT public.sp_ubah_password(?, ?, ?)";
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nim);
+            ps.setString(2, passwordSaatIni);
+            ps.setString(3, passwordBaru);
+            ps.execute();
+        }
+    }
+
+    /** Memperbarui nomor WhatsApp milik akun yang sedang login. */
+    public static void ubahNoWhatsappProfil(String nim, String noWhatsapp) throws SQLException {
+        String sql = "UPDATE public.pengguna SET no_whatsapp = ? WHERE nim = ?";
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, noWhatsapp);
+            ps.setString(2, nim);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("Data pengguna tidak ditemukan atau tidak dapat diperbarui.");
+            }
+        }
+    }
 }
