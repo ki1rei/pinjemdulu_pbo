@@ -26,8 +26,10 @@ public class FormUtama extends JFrame {
     private FormKelolaPengguna formKelolaPengguna;
     private FormKelolaPeminjaman formKelolaPeminjaman;
     private FormKelolaPengembalian formKelolaPengembalian;
+    private FormProfil formProfil;
 
     private static final String HALAMAN_DASHBOARD = "dashboard";
+    private static final String HALAMAN_PROFIL = "profil";
     private static final String HALAMAN_PEMINJAMAN = "peminjaman";
     private static final String HALAMAN_PENGEMBALIAN = "pengembalian";
     private static final String HALAMAN_KELOLA_PENGGUNA = "kelolaPengguna";
@@ -57,6 +59,7 @@ public class FormUtama extends JFrame {
         sidebar.add(Box.createVerticalStrut(25));
 
         JButton btnDashboard = buatTombolMenu("Dashboard");
+        JButton btnProfil = buatTombolMenu("Profile");
         JButton btnPeminjaman = buatTombolMenu("Peminjaman");
         JButton btnPengembalian = buatTombolMenu("Pengembalian");
         JButton btnKelolaPengguna = buatTombolMenu("Kelola Pengguna");
@@ -66,6 +69,8 @@ public class FormUtama extends JFrame {
         JButton btnKeluar = buatTombolMenu("Keluar");
 
         sidebar.add(btnDashboard);
+        sidebar.add(Box.createVerticalStrut(8));
+        sidebar.add(btnProfil);
         sidebar.add(Box.createVerticalStrut(8));
         sidebar.add(btnPeminjaman);
         sidebar.add(Box.createVerticalStrut(8));
@@ -87,6 +92,7 @@ public class FormUtama extends JFrame {
         panelKonten.add(buatPanelDashboard(), HALAMAN_DASHBOARD);
 
         btnDashboard.addActionListener(e -> cardLayout.show(panelKonten, HALAMAN_DASHBOARD));
+        btnProfil.addActionListener(e -> bukaProfil());
         btnPeminjaman.addActionListener(e -> bukaPeminjaman());
         btnPengembalian.addActionListener(e -> bukaPengembalian());
         btnKelolaPengguna.addActionListener(e -> bukaKelolaPengguna());
@@ -132,6 +138,16 @@ public class FormUtama extends JFrame {
         panel.add(lblOrganisasi);
 
         return panel;
+    }
+
+
+    private void bukaProfil() {
+        if (!halamanSudahAda(HALAMAN_PROFIL)) {
+            formProfil = new FormProfil(pengguna);
+            formProfil.setName(HALAMAN_PROFIL);
+            panelKonten.add(formProfil, HALAMAN_PROFIL);
+        }
+        cardLayout.show(panelKonten, HALAMAN_PROFIL);
     }
 
     private void bukaKelolaPengguna() {
