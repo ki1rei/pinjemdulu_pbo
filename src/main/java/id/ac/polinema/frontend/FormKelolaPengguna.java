@@ -29,6 +29,13 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.Timer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
@@ -85,12 +92,8 @@ public class FormKelolaPengguna extends JPanel {
         txtCariPengguna = new JTextField(18);
         panelKontrolPengguna.add(txtCariPengguna);
 
-        JButton btnCariPengguna = new JButton("Cari");
-        JButton btnRefreshPengguna = new JButton("Refresh");
         JButton btnFilterPengguna = new JButton("Filter");
         JButton btnTambahPengguna = new JButton("Tambah Pengguna");
-        panelKontrolPengguna.add(btnCariPengguna);
-        panelKontrolPengguna.add(btnRefreshPengguna);
         panelKontrolPengguna.add(btnFilterPengguna);
         panelKontrolPengguna.add(btnTambahPengguna);
         panelListPengguna.add(panelKontrolPengguna, BorderLayout.NORTH);
@@ -121,11 +124,7 @@ public class FormKelolaPengguna extends JPanel {
         txtCariRequest = new JTextField(18);
         panelKontrolRequest.add(txtCariRequest);
 
-        JButton btnCariRequest = new JButton("Cari");
-        JButton btnRefreshRequest = new JButton("Refresh");
         JButton btnFilterRequest = new JButton("Filter");
-        panelKontrolRequest.add(btnCariRequest);
-        panelKontrolRequest.add(btnRefreshRequest);
         panelKontrolRequest.add(btnFilterRequest);
         panelListRequest.add(panelKontrolRequest, BorderLayout.NORTH);
 
@@ -149,27 +148,14 @@ public class FormKelolaPengguna extends JPanel {
         add(tab, BorderLayout.CENTER);
 
         // Aksi tab pengguna
-        btnCariPengguna.addActionListener(e -> loadPengguna());
-        txtCariPengguna.addActionListener(e -> loadPengguna());
-        btnRefreshPengguna.addActionListener(e -> {
-            txtCariPengguna.setText("");
-            filterStatusPengguna = "Semua";
-            filterRolePengguna = "Semua";
-            loadPengguna();
-        });
+        pasangPencarianOtomatis(txtCariPengguna, this::loadPengguna);
         btnFilterPengguna.addActionListener(e -> tampilkanFilterPengguna());
         btnTambahPengguna.addActionListener(e -> tambahPengguna());
         btnEditPengguna.addActionListener(e -> editPengguna());
         btnStatusPengguna.addActionListener(e -> ubahStatusPengguna());
 
         // Aksi tab request password
-        btnCariRequest.addActionListener(e -> loadRequestPassword());
-        txtCariRequest.addActionListener(e -> loadRequestPassword());
-        btnRefreshRequest.addActionListener(e -> {
-            txtCariRequest.setText("");
-            filterStatusRequest = "Semua Status";
-            loadRequestPassword();
-        });
+        pasangPencarianOtomatis(txtCariRequest, this::loadRequestPassword);
         btnFilterRequest.addActionListener(e -> tampilkanFilterRequest());
 
         loadPengguna();
@@ -179,6 +165,38 @@ public class FormKelolaPengguna extends JPanel {
     public void refreshData() {
         loadPengguna();
         loadRequestPassword();
+    }
+
+    // Pencarian otomatis dengan jeda singkat agar query tidak dijalankan setiap ketukan.
+    private void pasangPencarianOtomatis(JTextField field, Runnable pencarian) {
+        Timer timer = new Timer(300, e -> pencarian.run());
+        timer.setRepeats(false);
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            private void jadwalkan() { timer.restart(); }
+            @Override public void insertUpdate(DocumentEvent e) { jadwalkan(); }
+            @Override public void removeUpdate(DocumentEvent e) { jadwalkan(); }
+            @Override public void changedUpdate(DocumentEvent e) { jadwalkan(); }
+        });
+    }
+
+    // Menolak karakter selain angka langsung pada komponen input NIM.
+    private void pasangFilterAngka(JTextField field) {
+        ((AbstractDocument) field.getDocument()).setDocumentFilter(new DocumentFilter() {
+            @Override
+            public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr)
+                    throws BadLocationException {
+                if (string != null && string.matches("[0-9]+")) {
+                    super.insertString(fb, offset, string, attr);
+                }
+            }
+            @Override
+            public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
+                    throws BadLocationException {
+                if (text == null || text.isEmpty() || text.matches("[0-9]+")) {
+                    super.replace(fb, offset, length, text, attrs);
+                }
+            }
+        });
     }
 
     // ======================== DATA PENGGUNA ========================
@@ -262,6 +280,7 @@ public class FormKelolaPengguna extends JPanel {
     private void tambahPengguna() {
         JTextField txtNama = new JTextField(20);
         JTextField txtNim = new JTextField(20);
+        pasangFilterAngka(txtNim);
         JTextField txtWhatsapp = new JTextField(20);
         JTextField txtOrganisasi = new JTextField(namaOrganisasi, 20);
         txtOrganisasi.setEditable(false);
@@ -313,6 +332,7 @@ public class FormKelolaPengguna extends JPanel {
 
         JTextField txtNama = new JTextField(dipilih.nama(), 20);
         JTextField txtNim = new JTextField(dipilih.nim(), 20);
+        pasangFilterAngka(txtNim);
         JTextField txtWhatsapp = new JTextField(
                 dipilih.noWhatsapp() == null ? "" : dipilih.noWhatsapp(), 20);
         JTextField txtOrganisasi = new JTextField(namaOrganisasi, 20);
@@ -326,11 +346,24 @@ public class FormKelolaPengguna extends JPanel {
         JButton btnBatal = new JButton("Batal");
         JDialog dialog = buatDialogFormPengguna(
                 "Edit Pengguna", form, btnSimpan, btnBatal);
+        final String namaAwal = dipilih.nama();
+        final String nimAwal = dipilih.nim();
+        final String whatsappAwal = dipilih.noWhatsapp() == null ? "" : dipilih.noWhatsapp();
+        final String roleAwal = dipilih.role();
 
         btnSimpan.addActionListener(e -> {
             String namaBaru = txtNama.getText().trim();
             String nimBaru = txtNim.getText().trim();
             String whatsappBaru = txtWhatsapp.getText().trim();
+            String roleBaru = cmbRole.getSelectedItem().toString();
+
+            if (namaBaru.equals(namaAwal) && nimBaru.equals(nimAwal)
+                    && whatsappBaru.equals(whatsappAwal) && roleBaru.equals(roleAwal)) {
+                JOptionPane.showMessageDialog(dialog,
+                        "Tidak ada perubahan data pengguna.",
+                        "Tidak Ada Perubahan", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
 
             if (!validasiInput(dialog, namaBaru, nimBaru, whatsappBaru)) {
                 return;
@@ -343,7 +376,7 @@ public class FormKelolaPengguna extends JPanel {
                         nimBaru,
                         namaBaru,
                         idOrganisasi,
-                        cmbRole.getSelectedItem().toString(),
+                        roleBaru,
                         whatsappBaru);
                 JOptionPane.showMessageDialog(dialog, "Data pengguna berhasil diperbarui.");
                 dialog.dispose();
@@ -574,19 +607,33 @@ public class FormKelolaPengguna extends JPanel {
         DataPermintaan request = daftarRequest.get(barisModel);
         if (!"Menunggu".equalsIgnoreCase(request.status())) {
             JOptionPane.showMessageDialog(this,
-                    "Request ini sudah dikonfirmasi.");
+                    "Request ini sudah diproses.");
             return;
         }
 
-        try {
-            String token = PermintaanPasswordDAO.buatTautanReset(pjNim, request.idRequest());
-            String url = URL_RESET_PASSWORD + token;
-            tampilkanDialogTautanReset(request, url);
-            // sp_proses_request_password sudah mengubah status menjadi Dikonfirmasi.
-            // Muat ulang setelah dialog ditutup agar tabel mengikuti status database.
-            loadRequestPassword();
-        } catch (SQLException e) {
-            tampilkanError("Gagal membuat tautan ubah password.", e);
+        Object[] pilihan = {"Setujui", "Tolak"};
+        int konfirmasi = JOptionPane.showOptionDialog(
+                this,
+                "Proses permintaan reset password untuk "
+                        + request.nama() + " (" + request.nim() + ")?",
+                "Konfirmasi Request Password",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                pilihan,
+                pilihan[0]);
+
+        if (konfirmasi == 0) {
+            try {
+                // Proses persetujuan di database. Tidak menampilkan dialog tautan/pesan lagi.
+                PermintaanPasswordDAO.buatTautanReset(pjNim, request.idRequest());
+                loadRequestPassword();
+            } catch (SQLException e) {
+                tampilkanError("Gagal menyetujui request password.", e);
+            }
+        } else if (konfirmasi == 1) {
+            // Belum ada prosedur penolakan pada source database yang disertakan.
+            // Status tidak diubah sampai prosedur database penolakan tersedia.
         }
     }
 
