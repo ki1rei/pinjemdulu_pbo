@@ -24,6 +24,7 @@ public class FormUtama extends JFrame {
     private FormPeminjaman formPeminjaman;
     private FormPengembalian formPengembalian;
     private FormKelolaPengguna formKelolaPengguna;
+    private FormKelolaInventaris formKelolaInventaris;
     private FormKelolaPeminjaman formKelolaPeminjaman;
     private FormKelolaPengembalian formKelolaPengembalian;
     private FormProfil formProfil;
@@ -140,7 +141,6 @@ public class FormUtama extends JFrame {
         return panel;
     }
 
-
     private void bukaProfil() {
         if (!halamanSudahAda(HALAMAN_PROFIL)) {
             formProfil = new FormProfil(pengguna);
@@ -177,17 +177,19 @@ public class FormUtama extends JFrame {
         }
 
         if (!halamanSudahAda(HALAMAN_KELOLA_INVENTARIS)) {
-            FormKelolaInventaris form = new FormKelolaInventaris(
+            formKelolaInventaris = new FormKelolaInventaris(
                     pengguna.getIdOrganisasi(),
                     pengguna.getOrganisasi(),
                     pengguna.getNim());
 
-            form.setName(HALAMAN_KELOLA_INVENTARIS);
+            formKelolaInventaris.setName(HALAMAN_KELOLA_INVENTARIS);
 
-            JScrollPane scrollPane = new JScrollPane(form);
+            JScrollPane scrollPane = new JScrollPane(formKelolaInventaris);
             scrollPane.setName(HALAMAN_KELOLA_INVENTARIS);
 
             panelKonten.add(scrollPane, HALAMAN_KELOLA_INVENTARIS);
+        } else if (formKelolaInventaris != null) {
+            formKelolaInventaris.refreshData();
         }
 
         cardLayout.show(panelKonten, HALAMAN_KELOLA_INVENTARIS);
@@ -214,6 +216,7 @@ public class FormUtama extends JFrame {
             formPengembalian = new FormPengembalian(
                     pengguna.getNim(),
                     pengguna.getNama(),
+                    pengguna.getIdOrganisasi(),
                     pengguna.getOrganisasi());
             formPengembalian.setName(HALAMAN_PENGEMBALIAN);
             panelKonten.add(formPengembalian, HALAMAN_PENGEMBALIAN);

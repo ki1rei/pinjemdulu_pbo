@@ -628,6 +628,11 @@ public class FormKelolaInventaris extends JPanel {
         panelPaginationKategori.repaint();
     }
 
+    /** Dipanggil FormUtama setiap halaman dibuka kembali agar data selalu terbaru. */
+    public void refreshData() {
+        loadData();
+    }
+
     private void loadData() {
         try {
             int idKategori = filterKategori.equals("Semua") ? 0 : daftarKategori.getOrDefault(filterKategori, 0);
