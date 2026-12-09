@@ -184,9 +184,24 @@ public class FormPengembalian extends JPanel {
         dipinjam.removeIf(p -> sudahDiajukan.contains(p.getIdPeminjaman()));
 
         if (dipinjam.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                    "Tidak ada barang berstatus 'Dipinjam' yang dapat diajukan pengembaliannya.");
+            String info = "Tidak ada barang berstatus 'Dipinjam' yang dapat diajukan pengembaliannya.";
+            if (!sudahDiajukan.isEmpty()) {
+                info += "\n\n" + sudahDiajukan.size()
+                        + " barang sudah diajukan dan sedang Menunggu persetujuan Penanggung Jawab.";
+            }
+            info += "\n\nBarang baru bisa dikembalikan setelah peminjamannya disetujui dan "
+                    + "dicatat 'Pengambilan' oleh Penanggung Jawab (status menjadi Dipinjam).";
+            JOptionPane.showMessageDialog(this, info);
             return;
+        }
+
+        // Baris terpilih yang pengembaliannya sudah diajukan: beri tahu, jangan diam saja.
+        int barisPilih = tabel.getSelectedRow();
+        if (barisPilih >= 0 && barisPilih < daftar.size()
+                && sudahDiajukan.contains(daftar.get(barisPilih).idPeminjaman())) {
+            JOptionPane.showMessageDialog(this,
+                    "Barang yang Anda pilih sudah diajukan pengembaliannya (Menunggu persetujuan PJ).\n"
+                    + "Pilih barang lain pada dialog berikut.");
         }
 
         // Jika peminjam sudah memilih baris di tabel, pilihan awal dialog mengikuti baris itu.
