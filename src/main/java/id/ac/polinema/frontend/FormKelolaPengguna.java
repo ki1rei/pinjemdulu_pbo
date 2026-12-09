@@ -217,10 +217,10 @@ public class FormKelolaPengguna extends JPanel {
                 daftarPengguna.add(pengguna);
                 modelPengguna.addRow(new Object[]{
                     nomor++,
-                    pengguna.nama(),
-                    pengguna.nim(),
-                    pengguna.aktif() ? "Aktif" : "Nonaktif",
-                    pengguna.role()
+                    pengguna.getNama(),
+                    pengguna.getNim(),
+                    pengguna.isAktif() ? "Aktif" : "Nonaktif",
+                    pengguna.getRole()
                 });
             }
         } catch (SQLException e) {
@@ -330,15 +330,15 @@ public class FormKelolaPengguna extends JPanel {
 
         DataPengguna dipilih = daftarPengguna.get(tabelPengguna.convertRowIndexToModel(baris));
 
-        JTextField txtNama = new JTextField(dipilih.nama(), 20);
-        JTextField txtNim = new JTextField(dipilih.nim(), 20);
+        JTextField txtNama = new JTextField(dipilih.getNama(), 20);
+        JTextField txtNim = new JTextField(dipilih.getNim(), 20);
         pasangFilterAngka(txtNim);
         JTextField txtWhatsapp = new JTextField(
-                dipilih.noWhatsapp() == null ? "" : dipilih.noWhatsapp(), 20);
+                dipilih.getNoWhatsapp() == null ? "" : dipilih.getNoWhatsapp(), 20);
         JTextField txtOrganisasi = new JTextField(namaOrganisasi, 20);
         txtOrganisasi.setEditable(false);
         JComboBox<String> cmbRole = new JComboBox<>(new String[]{ROLE_PEMINJAM, ROLE_PJ});
-        cmbRole.setSelectedItem(dipilih.role());
+        cmbRole.setSelectedItem(dipilih.getRole());
 
         JPanel form = buatFormPengguna(
                 txtNama, txtNim, txtWhatsapp, txtOrganisasi, cmbRole);
@@ -346,10 +346,10 @@ public class FormKelolaPengguna extends JPanel {
         JButton btnBatal = new JButton("Batal");
         JDialog dialog = buatDialogFormPengguna(
                 "Edit Pengguna", form, btnSimpan, btnBatal);
-        final String namaAwal = dipilih.nama();
-        final String nimAwal = dipilih.nim();
-        final String whatsappAwal = dipilih.noWhatsapp() == null ? "" : dipilih.noWhatsapp();
-        final String roleAwal = dipilih.role();
+        final String namaAwal = dipilih.getNama();
+        final String nimAwal = dipilih.getNim();
+        final String whatsappAwal = dipilih.getNoWhatsapp() == null ? "" : dipilih.getNoWhatsapp();
+        final String roleAwal = dipilih.getRole();
 
         btnSimpan.addActionListener(e -> {
             String namaBaru = txtNama.getText().trim();
@@ -372,7 +372,7 @@ public class FormKelolaPengguna extends JPanel {
             try {
                 PenggunaDAO.ubah(
                         pjNim,
-                        dipilih.nim(),
+                        dipilih.getNim(),
                         nimBaru,
                         namaBaru,
                         idOrganisasi,
@@ -426,9 +426,9 @@ public class FormKelolaPengguna extends JPanel {
         }
 
         DataPengguna dipilih = daftarPengguna.get(tabelPengguna.convertRowIndexToModel(baris));
-        boolean aktifBaru = !dipilih.aktif();
+        boolean aktifBaru = !dipilih.isAktif();
 
-        if (dipilih.nim().equals(pjNim) && !aktifBaru) {
+        if (dipilih.getNim().equals(pjNim) && !aktifBaru) {
             JOptionPane.showMessageDialog(this, "Akun sendiri tidak dapat dinonaktifkan.");
             return;
         }
@@ -436,7 +436,7 @@ public class FormKelolaPengguna extends JPanel {
         int konfirmasi = JOptionPane.showConfirmDialog(
                 this,
                 "Yakin ingin " + (aktifBaru ? "mengaktifkan" : "menonaktifkan")
-                        + " akun " + dipilih.nama() + "?",
+                        + " akun " + dipilih.getNama() + "?",
                 "Konfirmasi Status Akun",
                 JOptionPane.YES_NO_OPTION);
         if (konfirmasi != JOptionPane.YES_OPTION) {
@@ -444,7 +444,7 @@ public class FormKelolaPengguna extends JPanel {
         }
 
         try {
-            PenggunaDAO.ubahStatus(pjNim, dipilih.nim(), aktifBaru);
+            PenggunaDAO.ubahStatus(pjNim, dipilih.getNim(), aktifBaru);
             loadPengguna();
         } catch (SQLException e) {
             tampilkanError("Gagal mengubah status pengguna.", e);
@@ -530,10 +530,10 @@ public class FormKelolaPengguna extends JPanel {
                 daftarRequest.add(request);
                 modelRequest.addRow(new Object[]{
                     nomor++,
-                    request.nama(),
-                    request.nim(),
-                    formatTanggal(request.tanggalPengajuan()),
-                    request.status(),
+                    request.getNama(),
+                    request.getNim(),
+                    formatTanggal(request.getTanggalPengajuan()),
+                    request.getStatus(),
                     "Detail | Setujui Perubahan Password"
                 });
             }
@@ -589,11 +589,11 @@ public class FormKelolaPengguna extends JPanel {
         }
 
         DataPermintaan request = daftarRequest.get(barisModel);
-        String detail = "Nama Pengguna: " + request.nama()
-                + "\nNIM: " + request.nim()
-                + "\nNomor WhatsApp: " + request.noWhatsapp()
-                + "\nTanggal Pengajuan: " + formatTanggal(request.tanggalPengajuan())
-                + "\nStatus: " + request.status();
+        String detail = "Nama Pengguna: " + request.getNama()
+                + "\nNIM: " + request.getNim()
+                + "\nNomor WhatsApp: " + request.getNoWhatsapp()
+                + "\nTanggal Pengajuan: " + formatTanggal(request.getTanggalPengajuan())
+                + "\nStatus: " + request.getStatus();
 
         JOptionPane.showMessageDialog(
                 this, detail, "Detail Request Password", JOptionPane.INFORMATION_MESSAGE);
@@ -605,7 +605,7 @@ public class FormKelolaPengguna extends JPanel {
         }
 
         DataPermintaan request = daftarRequest.get(barisModel);
-        if (!"Menunggu".equalsIgnoreCase(request.status())) {
+        if (!"Menunggu".equalsIgnoreCase(request.getStatus())) {
             JOptionPane.showMessageDialog(this,
                     "Request ini sudah diproses.");
             return;
@@ -615,7 +615,7 @@ public class FormKelolaPengguna extends JPanel {
         int konfirmasi = JOptionPane.showOptionDialog(
                 this,
                 "Proses permintaan reset password untuk "
-                        + request.nama() + " (" + request.nim() + ")?",
+                        + request.getNama() + " (" + request.getNim() + ")?",
                 "Konfirmasi Request Password",
                 JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
@@ -626,7 +626,7 @@ public class FormKelolaPengguna extends JPanel {
         if (konfirmasi == 0) {
             try {
                 // Proses persetujuan di database. Tidak menampilkan dialog tautan/pesan lagi.
-                PermintaanPasswordDAO.buatTautanReset(pjNim, request.idRequest());
+                PermintaanPasswordDAO.buatTautanReset(pjNim, request.getIdRequest());
                 loadRequestPassword();
             } catch (SQLException e) {
                 tampilkanError("Gagal menyetujui request password.", e);
@@ -638,7 +638,7 @@ public class FormKelolaPengguna extends JPanel {
     }
 
     private void tampilkanDialogTautanReset(DataPermintaan request, String url) {
-        String nama = request.nama();
+        String nama = request.getNama();
         String pesan = "Halo " + nama + "! 👋\n\n"
                 + "Kami menerima permintaan ubah password untuk akun PinjemDulu Anda.\n\n"
                 + "Untuk melanjutkan proses ubah password, silakan klik tautan berikut:\n\n"
@@ -694,7 +694,7 @@ public class FormKelolaPengguna extends JPanel {
             }
 
             try {
-                PermintaanPasswordDAO.konfirmasiPengiriman(request.idRequest(), pjNim, pesan);
+                PermintaanPasswordDAO.konfirmasiPengiriman(request.getIdRequest(), pjNim, pesan);
                 JOptionPane.showMessageDialog(dialog,
                         "Pengiriman dikonfirmasi. Status request diperbarui.");
                 dialog.dispose();

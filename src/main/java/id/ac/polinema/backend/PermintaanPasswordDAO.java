@@ -8,23 +8,43 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Akses database untuk daftar permintaan ubah password.
- *
- * Mengikuti objek database pada BE/database/01_skema_final.sql:
- * - view v_request_password_detail
- * - function sp_proses_request_password(integer, varchar)
- * - function sp_konfirmasi_request_password(integer, varchar, text)
- */
 public class PermintaanPasswordDAO {
 
-    public record DataPermintaan(
-            int idRequest,
-            String nama,
-            String nim,
-            String noWhatsapp,
-            Date tanggalPengajuan,
-            String status) {
+    public static class DataPermintaan {
+        private int idRequest;
+        private String nama;
+        private String nim;
+        private String noWhatsapp;
+        private Date tanggalPengajuan;
+        private String status;
+
+        public DataPermintaan(int idRequest, String nama, String nim, String noWhatsapp,
+                              Date tanggalPengajuan, String status) {
+            this.idRequest = idRequest;
+            this.nama = nama;
+            this.nim = nim;
+            this.noWhatsapp = noWhatsapp;
+            this.tanggalPengajuan = tanggalPengajuan;
+            this.status = status;
+        }
+
+        public int getIdRequest() { return idRequest; }
+        public void setIdRequest(int idRequest) { this.idRequest = idRequest; }
+
+        public String getNama() { return nama; }
+        public void setNama(String nama) { this.nama = nama; }
+
+        public String getNim() { return nim; }
+        public void setNim(String nim) { this.nim = nim; }
+
+        public String getNoWhatsapp() { return noWhatsapp; }
+        public void setNoWhatsapp(String noWhatsapp) { this.noWhatsapp = noWhatsapp; }
+
+        public Date getTanggalPengajuan() { return tanggalPengajuan; }
+        public void setTanggalPengajuan(Date tanggalPengajuan) { this.tanggalPengajuan = tanggalPengajuan; }
+
+        public String getStatus() { return status; }
+        public void setStatus(String status) { this.status = status; }
     }
 
     public static List<DataPermintaan> cariSemua(

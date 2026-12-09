@@ -7,20 +7,37 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Akses database untuk halaman Kelola Pengguna.
- *
- * View v_pengguna perlu menyediakan kolom:
- * nama_pengguna, nim, status_akun, role, no_whatsapp, dan id_organisasi.
- */
 public class PenggunaDAO {
 
-    public record DataPengguna(
-            String nama,
-            String nim,
-            boolean aktif,
-            String role,
-            String noWhatsapp) {
+    public static class DataPengguna {
+        private String nama;
+        private String nim;
+        private boolean aktif;
+        private String role;
+        private String noWhatsapp;
+
+        public DataPengguna(String nama, String nim, boolean aktif, String role, String noWhatsapp) {
+            this.nama = nama;
+            this.nim = nim;
+            this.aktif = aktif;
+            this.role = role;
+            this.noWhatsapp = noWhatsapp;
+        }
+
+        public String getNama() { return nama; }
+        public void setNama(String nama) { this.nama = nama; }
+
+        public String getNim() { return nim; }
+        public void setNim(String nim) { this.nim = nim; }
+
+        public boolean isAktif() { return aktif; }
+        public void setAktif(boolean aktif) { this.aktif = aktif; }
+
+        public String getRole() { return role; }
+        public void setRole(String role) { this.role = role; }
+
+        public String getNoWhatsapp() { return noWhatsapp; }
+        public void setNoWhatsapp(String noWhatsapp) { this.noWhatsapp = noWhatsapp; }
     }
 
     public static List<DataPengguna> cariSemua(
