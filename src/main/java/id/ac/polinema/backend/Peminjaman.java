@@ -34,7 +34,8 @@ public class Peminjaman {
             int totalUnit) {
         @Override
         public String toString() {
-            return namaBarang + " (" + okiPemilik + " - Tersedia: " + jumlahTersedia + "/" + totalUnit + ")";
+            int tersedia = Math.max(0, jumlahTersedia);
+            return namaBarang + " (" + okiPemilik + " - Tersedia: " + tersedia + "/" + totalUnit + ")";
         }
     }
 
@@ -72,14 +73,24 @@ public class Peminjaman {
     }
 
     public static List<String> ambilDaftarOki() throws SQLException {
+        return ambilDaftarOkiKecuali(null);
+    }
+
+    public static List<String> ambilDaftarOkiKecuali(Integer idOrganisasiKecuali) throws SQLException {
         List<String> daftar = new ArrayList<>();
         daftar.add("Semua");
-        String sql = "SELECT singkatan FROM organisasi ORDER BY singkatan";
+        String sql = idOrganisasiKecuali == null
+                ? "SELECT singkatan FROM organisasi ORDER BY singkatan"
+                : "SELECT singkatan FROM organisasi WHERE id_organisasi <> ? ORDER BY singkatan";
         try (Connection conn = DBHelper.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                daftar.add(rs.getString("singkatan"));
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (idOrganisasiKecuali != null) {
+                ps.setInt(1, idOrganisasiKecuali);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    daftar.add(rs.getString("singkatan"));
+                }
             }
         }
         return daftar;
@@ -87,10 +98,20 @@ public class Peminjaman {
 
     public static List<Peminjaman> ambilDaftarUntukPj(
             int idOrganisasiPemilik, String filterStatus, String kataCari) throws SQLException {
-        return ambilDaftarUntukPj(idOrganisasiPemilik, "Semua", null, filterStatus, kataCari);
+        return ambilDaftarUntukPj(null, idOrganisasiPemilik, "Semua", null, filterStatus, kataCari);
     }
 
     public static List<Peminjaman> ambilDaftarUntukPj(
+            int idOrganisasiPemilik,
+            String filterOki,
+            Date filterTanggal,
+            String filterStatus,
+            String kataCari) throws SQLException {
+        return ambilDaftarUntukPj(null, idOrganisasiPemilik, filterOki, filterTanggal, filterStatus, kataCari);
+    }
+
+    public static List<Peminjaman> ambilDaftarUntukPj(
+            String pjNim,
             int idOrganisasiPemilik,
             String filterOki,
             Date filterTanggal,
@@ -107,10 +128,16 @@ public class Peminjaman {
                 + "AND (nama_barang ILIKE ? OR nama_peminjam ILIKE ? "
                 + "OR nim_peminjam ILIKE ? OR oki_peminjam ILIKE ?) ");
 
+        boolean pakaiCekPj = pjNim != null && !pjNim.isBlank();
         boolean pakaiFilterOki = filterOki != null && !filterOki.equals("Semua");
         boolean pakaiFilterTanggal = filterTanggal != null;
         boolean pakaiFilterStatus = filterStatus != null && !filterStatus.equals("Semua");
 
+        if (pakaiCekPj) {
+            sql.append("AND EXISTS (SELECT 1 FROM pengguna pj WHERE pj.nim = ? "
+                    + "AND pj.id_organisasi = v_peminjaman_detail.id_organisasi_pemilik "
+                    + "AND pj.role = 'Penanggung Jawab' AND pj.status_akun = true) ");
+        }
         if (pakaiFilterOki) {
             sql.append("AND oki_peminjam = ? ");
         }
@@ -134,6 +161,9 @@ public class Peminjaman {
             ps.setString(idx++, polaCari);
             ps.setString(idx++, polaCari);
             ps.setString(idx++, polaCari);
+            if (pakaiCekPj) {
+                ps.setString(idx++, pjNim);
+            }
             if (pakaiFilterOki) {
                 ps.setString(idx++, filterOki);
             }

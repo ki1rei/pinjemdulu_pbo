@@ -2,6 +2,7 @@ package id.ac.polinema.frontend;
 
 import id.ac.polinema.backend.Peminjaman;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.sql.Date;
@@ -10,7 +11,9 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.DefaultCellEditor;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -22,14 +25,18 @@ import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.text.AbstractDocument;
 
 /**
  * Form Kelola Peminjaman dibuat sebagai JPanel agar dapat ditampilkan
  * di area konten FormUtama bersama sidebar (selaras dengan FormKelolaPengguna).
  */
 public class FormKelolaPeminjaman extends JPanel {
+    private static final int KOLOM_AKSI = 9;
+
     private final String pjNim;
     private final int idOrganisasi;
     private final DefaultTableModel model;
@@ -64,33 +71,25 @@ public class FormKelolaPeminjaman extends JPanel {
         add(panelAtas, BorderLayout.NORTH);
 
         // Urutan kolom: No, Nama Peminjam, OKI Peminjam, Barang Dipinjam,
-        // Tanggal Mulai, Tanggal Pengambilan, Tanggal Selesai, Jumlah Unit, Status.
+        // Tanggal Mulai, Tanggal Pengambilan, Tanggal Selesai, Jumlah Unit, Status, Aksi.
         model = new DefaultTableModel(
                 new String[]{
                     "No", "Nama Peminjam", "OKI Peminjam", "Barang Dipinjam",
                     "Tanggal Mulai", "Tanggal Pengambilan", "Tanggal Selesai",
-                    "Jumlah Unit", "Status"
+                    "Jumlah Unit", "Status", "Aksi"
                 }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false;
+                return column == KOLOM_AKSI;
             }
         };
 
         tabel = new JTable(model);
+        tabel.setRowHeight(28);
         tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabel.getColumnModel().getColumn(KOLOM_AKSI).setCellRenderer(new FormPeminjaman.TombolAksiRenderer());
+        tabel.getColumnModel().getColumn(KOLOM_AKSI).setCellEditor(new TombolAksiEditor());
         add(new JScrollPane(tabel), BorderLayout.CENTER);
-
-        JPanel panelBawah = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnDetail = new JButton("Detail");
-        JButton btnSetujui = new JButton("Setujui");
-        JButton btnTolak = new JButton("Tolak");
-        JButton btnPengambilan = new JButton("Catat Pengambilan");
-        panelBawah.add(btnDetail);
-        panelBawah.add(btnSetujui);
-        panelBawah.add(btnTolak);
-        panelBawah.add(btnPengambilan);
-        add(panelBawah, BorderLayout.SOUTH);
 
         btnCari.addActionListener(e -> loadData());
         txtCari.addActionListener(e -> loadData());
@@ -102,10 +101,6 @@ public class FormKelolaPeminjaman extends JPanel {
             loadData();
         });
         btnFilter.addActionListener(e -> tampilkanFilter());
-        btnDetail.addActionListener(e -> lihatDetail());
-        btnSetujui.addActionListener(e -> setujuiPeminjaman());
-        btnTolak.addActionListener(e -> tolakPeminjaman());
-        btnPengambilan.addActionListener(e -> catatPengambilan());
 
         loadData();
     }
@@ -116,12 +111,20 @@ public class FormKelolaPeminjaman extends JPanel {
 
     private void loadData() {
         model.setRowCount(0);
+        if (idOrganisasi <= 0 || pjNim == null || pjNim.isBlank()) {
+            daftarPeminjaman = new ArrayList<>();
+            return;
+        }
+
         Date tgl = null;
         if (!filterTanggal.isEmpty()) {
-            try {
-                tgl = Date.valueOf(filterTanggal);
-            } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(this, "Format tanggal filter harus YYYY-MM-DD.");
+            tgl = FormPeminjaman.parseTanggalKetat(filterTanggal);
+            if (tgl == null) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Format tanggal filter tidak valid! Gunakan YYYY-MM-DD (contoh: 2026-12-11).",
+                        "Peringatan Tanggal",
+                        JOptionPane.WARNING_MESSAGE);
                 filterTanggal = "";
                 return;
             }
@@ -129,7 +132,7 @@ public class FormKelolaPeminjaman extends JPanel {
 
         try {
             daftarPeminjaman = Peminjaman.ambilDaftarUntukPj(
-                    idOrganisasi, filterOki, tgl, filterStatus, txtCari.getText());
+                    pjNim, idOrganisasi, filterOki, tgl, filterStatus, txtCari.getText());
 
             int no = 1;
             for (Peminjaman p : daftarPeminjaman) {
@@ -142,7 +145,8 @@ public class FormKelolaPeminjaman extends JPanel {
                     p.getTanggalPengambilan() != null ? p.getTanggalPengambilan() : "-",
                     p.getTglSelesai(),
                     p.getJumlahPinjam(),
-                    p.getStatus()
+                    p.getStatus(),
+                    "Aksi"
                 });
             }
         } catch (SQLException e) {
@@ -153,7 +157,7 @@ public class FormKelolaPeminjaman extends JPanel {
     private void tampilkanFilter() {
         String[] daftarOki;
         try {
-            daftarOki = Peminjaman.ambilDaftarOki().toArray(new String[0]);
+            daftarOki = Peminjaman.ambilDaftarOkiKecuali(idOrganisasi).toArray(new String[0]);
         } catch (SQLException e) {
             daftarOki = new String[]{"Semua"};
         }
@@ -162,6 +166,7 @@ public class FormKelolaPeminjaman extends JPanel {
         cmbOki.setSelectedItem(filterOki);
 
         JTextField txtTanggal = new JTextField(filterTanggal);
+        ((AbstractDocument) txtTanggal.getDocument()).setDocumentFilter(new FormPeminjaman.FilterTanggal());
 
         JComboBox<String> cmbStatus = new JComboBox<>(new String[]{
             "Semua", "Diajukan", "Disetujui", "Dipinjam", "Ditolak"
@@ -191,17 +196,47 @@ public class FormKelolaPeminjaman extends JPanel {
         }
     }
 
-    private Peminjaman ambilBarisTerpilih() {
-        int baris = tabel.getSelectedRow();
-        if (baris == -1 || baris >= daftarPeminjaman.size()) {
-            JOptionPane.showMessageDialog(this, "Pilih data peminjaman terlebih dahulu.");
-            return null;
+    private void bukaAksiBaris(int baris) {
+        if (baris < 0 || baris >= daftarPeminjaman.size()) {
+            return;
         }
-        return daftarPeminjaman.get(baris);
+        Peminjaman p = daftarPeminjaman.get(baris);
+        List<String> opsi = new ArrayList<>();
+        opsi.add("Detail");
+        if ("Diajukan".equals(p.getStatus())) {
+            opsi.add("Setujui");
+            opsi.add("Tolak");
+        } else if ("Disetujui".equals(p.getStatus())) {
+            opsi.add("Catat Pengambilan");
+        }
+
+        if (opsi.size() == 1) {
+            lihatDetail(p);
+            return;
+        }
+
+        int pilihan = JOptionPane.showOptionDialog(
+                this,
+                "Pilih aksi untuk peminjaman " + p.getNamaBarang() + " (" + p.getNamaPeminjam() + "):",
+                "Aksi Peminjaman",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                opsi.toArray(new String[0]),
+                opsi.get(0));
+
+        if (pilihan < 0 || pilihan >= opsi.size()) {
+            return;
+        }
+        switch (opsi.get(pilihan)) {
+            case "Detail" -> lihatDetail(p);
+            case "Setujui" -> setujuiPeminjaman(p);
+            case "Tolak" -> tolakPeminjaman(p);
+            case "Catat Pengambilan" -> catatPengambilan(p);
+        }
     }
 
-    private void lihatDetail() {
-        Peminjaman p = ambilBarisTerpilih();
+    private void lihatDetail(Peminjaman p) {
         if (p == null) {
             return;
         }
@@ -239,8 +274,7 @@ public class FormKelolaPeminjaman extends JPanel {
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void setujuiPeminjaman() {
-        Peminjaman p = ambilBarisTerpilih();
+    private void setujuiPeminjaman(Peminjaman p) {
         if (p == null) {
             return;
         }
@@ -270,8 +304,7 @@ public class FormKelolaPeminjaman extends JPanel {
         }
     }
 
-    private void tolakPeminjaman() {
-        Peminjaman p = ambilBarisTerpilih();
+    private void tolakPeminjaman(Peminjaman p) {
         if (p == null) {
             return;
         }
@@ -316,8 +349,7 @@ public class FormKelolaPeminjaman extends JPanel {
         }
     }
 
-    private void catatPengambilan() {
-        Peminjaman p = ambilBarisTerpilih();
+    private void catatPengambilan(Peminjaman p) {
         if (p == null) {
             return;
         }
@@ -329,6 +361,8 @@ public class FormKelolaPeminjaman extends JPanel {
         }
 
         JTextField txtTanggal = new JTextField(LocalDate.now().toString());
+        ((AbstractDocument) txtTanggal.getDocument()).setDocumentFilter(new FormPeminjaman.FilterTanggal());
+
         JTextField txtFoto = new JTextField(20);
         JButton btnPilihFoto = new JButton("Pilih...");
         btnPilihFoto.addActionListener(e -> {
@@ -367,11 +401,13 @@ public class FormKelolaPeminjaman extends JPanel {
             return;
         }
 
-        Date tanggal;
-        try {
-            tanggal = Date.valueOf(tglStr);
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, "Format tanggal harus YYYY-MM-DD.");
+        Date tanggal = FormPeminjaman.parseTanggalKetat(tglStr);
+        if (tanggal == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Format tanggal pengambilan tidak valid! Gunakan YYYY-MM-DD (contoh: 2026-12-11).",
+                    "Peringatan Tanggal",
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -386,12 +422,40 @@ public class FormKelolaPeminjaman extends JPanel {
     }
 
     private void tampilkanError(String pesan, SQLException e) {
-        String detail = e.getMessage() == null ? "" : e.getMessage();
+        String detail = "P0001".equals(e.getSQLState()) && e.getMessage() != null
+                ? e.getMessage().split("\n")[0].replace("ERROR: ", "")
+                : (e.getMessage() == null ? "" : e.getMessage());
         JOptionPane.showMessageDialog(
                 this,
                 pesan + "\n" + detail,
                 "Kesalahan",
                 JOptionPane.ERROR_MESSAGE);
+    }
+
+    private class TombolAksiEditor extends DefaultCellEditor {
+        private final JButton tombol = new JButton("Aksi");
+        private int barisSaatIni = -1;
+
+        TombolAksiEditor() {
+            super(new JCheckBox());
+            tombol.addActionListener(e -> {
+                fireEditingStopped();
+                SwingUtilities.invokeLater(() -> bukaAksiBaris(barisSaatIni));
+            });
+        }
+
+        @Override
+        public Component getTableCellEditorComponent(
+                JTable table, Object value, boolean isSelected, int row, int column) {
+            barisSaatIni = row;
+            tombol.setText(value == null ? "Aksi" : value.toString());
+            return tombol;
+        }
+
+        @Override
+        public Object getCellEditorValue() {
+            return "Aksi";
+        }
     }
 
     public static void main(String[] args) {
