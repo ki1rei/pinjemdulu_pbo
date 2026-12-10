@@ -11,7 +11,7 @@ public class Kategori {
     public record InfoKategori(int idKategori, String namaKategori, int totalBarang, boolean dipakai) {
     }
 
-    // Mengambil seluruh kategori dari database.
+    // Mengambil seluruh kategori dari database. (dropdown)
     public static Map<String, Integer> getAll() throws SQLException {
         Map<String, Integer> daftar = new LinkedHashMap<>();
 
@@ -19,7 +19,7 @@ public class Kategori {
                 "SELECT id_kategori, nama_kategori " +
                 "FROM kategori " +
                 "WHERE deleted_at IS NULL " +
-                "ORDER BY nama_kategori";
+                "ORDER BY nama_kategori"; // secara urut abjad
 
         try (Connection conn = DBHelper.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -36,7 +36,8 @@ public class Kategori {
         return daftar;
     }
 
-    // Mengambil daftar kategori beserta jumlah barang pada organisasi dan status pemakaian global.
+    // Mengambil daftar kategori beserta jumlah barang pada organisasi dan status pemakaian global. 
+    //Kategori + Jumlah Barang
     public static List<InfoKategori> getAllDenganTotal(int idOrganisasi) throws SQLException {
         List<InfoKategori> daftar = new ArrayList<>();
 
