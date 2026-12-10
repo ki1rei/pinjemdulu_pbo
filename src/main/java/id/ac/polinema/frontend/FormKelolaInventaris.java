@@ -555,7 +555,7 @@ public class FormKelolaInventaris extends JPanel {
             semuaInfoKategori = Kategori.getAllDenganTotal(idOrganisasi);
             daftarKategori = new LinkedHashMap<>();
             for (InfoKategori kat : semuaInfoKategori) {
-                daftarKategori.put(kat.namaKategori(), kat.idKategori());
+                daftarKategori.put(kat.getNamaKategori(), kat.getIdKategori());
             }
             muatTabelKategori();
         } catch (SQLException e) {
@@ -570,7 +570,7 @@ public class FormKelolaInventaris extends JPanel {
         String cari = txtCariKategori == null ? "" : txtCariKategori.getText().trim().toLowerCase();
         kategoriFiltered = new ArrayList<>();
         for (InfoKategori kat : semuaInfoKategori) {
-            if (cari.isEmpty() || kat.namaKategori().toLowerCase().contains(cari)) {
+            if (cari.isEmpty() || kat.getNamaKategori().toLowerCase().contains(cari)) {
                 kategoriFiltered.add(kat);
             }
         }
@@ -1063,7 +1063,7 @@ public class FormKelolaInventaris extends JPanel {
         lblNama.setFont(fontTebal);
         lblNama.setForeground(TEKS_UTAMA);
 
-        String teksAwal = modeEdit ? kategoriEdit.namaKategori() : "";
+        String teksAwal = modeEdit ? kategoriEdit.getNamaKategori() : "";
         JLabel lblCounter = new JLabel(teksAwal.length() + "/30");
         lblCounter.setFont(fontKecil);
         lblCounter.setForeground(TEKS_SEKUNDER);
@@ -1138,7 +1138,7 @@ public class FormKelolaInventaris extends JPanel {
             }
             try {
                 boolean berhasil = modeEdit
-                        ? Kategori.ubah(kategoriEdit.idKategori(), nama)
+                        ? Kategori.ubah(kategoriEdit.getIdKategori(), nama)
                         : Kategori.tambah(nama);
                 if (berhasil) {
                     muatKategori();
@@ -1174,20 +1174,20 @@ public class FormKelolaInventaris extends JPanel {
         if (kat == null) {
             return;
         }
-        if (kat.dipakai() || kat.totalBarang() > 0) {
+        if (kat.isDipakai() || kat.getTotalBarang() > 0) {
             JOptionPane.showMessageDialog(this,
                     "Kategori tidak dapat dihapus karena masih digunakan oleh barang inventaris.",
                     "Tidak Dapat Dihapus", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int konfirmasi = JOptionPane.showConfirmDialog(this,
-                "Yakin ingin menghapus kategori " + kat.namaKategori() + "?",
+                "Yakin ingin menghapus kategori " + kat.getNamaKategori() + "?",
                 "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION);
         if (konfirmasi != JOptionPane.YES_OPTION) {
             return;
         }
         try {
-            if (Kategori.hapus(kat.idKategori())) {
+            if (Kategori.hapus(kat.getIdKategori())) {
                 JOptionPane.showMessageDialog(this, "Kategori berhasil dihapus.");
                 muatKategori();
                 loadData();
@@ -1867,9 +1867,9 @@ public class FormKelolaInventaris extends JPanel {
                 case 0:
                     return nomorAwal + rowIndex;
                 case 1:
-                    return k.namaKategori();
+                    return k.getNamaKategori();
                 case 2:
-                    return k.totalBarang();
+                    return k.getTotalBarang();
                 case 3:
                     return k;
                 default:
@@ -1915,13 +1915,13 @@ public class FormKelolaInventaris extends JPanel {
         }
 
         private void terapkanStatusHapus(InfoKategori kat) {
-            boolean bisaHapus = kat != null && !kat.dipakai() && kat.totalBarang() == 0;
+            boolean bisaHapus = kat != null && !kat.isDipakai() && kat.getTotalBarang() == 0;
             btnHapus.setEnabled(bisaHapus);
             btnHapus.setIcon(new IkonVektor(IkonVektor.Jenis.HAPUS, 15, bisaHapus ? BADGE_MERAH_FG : IKON_DISABLED));
             btnHapus.setCursor(Cursor.getPredefinedCursor(bisaHapus ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
             if (bisaHapus) {
                 btnHapus.setToolTipText("Hapus kategori");
-            } else if (kat != null && kat.totalBarang() == 0 && kat.dipakai()) {
+            } else if (kat != null && kat.getTotalBarang() == 0 && kat.isDipakai()) {
                 btnHapus.setToolTipText("Kategori masih digunakan oleh inventaris organisasi lain");
             } else {
                 btnHapus.setToolTipText("Kategori tidak dapat dihapus karena masih digunakan oleh inventaris");
