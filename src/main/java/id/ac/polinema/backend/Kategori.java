@@ -8,7 +8,50 @@ import java.util.Map;
 
 public class Kategori {
 
-    public record InfoKategori(int idKategori, String namaKategori, int totalBarang, boolean dipakai) {
+    public static class InfoKategori {
+        private int idKategori;
+        private String namaKategori;
+        private int totalBarang;
+        private boolean dipakai;
+
+        public InfoKategori(int idKategori, String namaKategori, int totalBarang, boolean dipakai) {
+            this.idKategori = idKategori;
+            this.namaKategori = namaKategori;
+            this.totalBarang = totalBarang;
+            this.dipakai = dipakai;
+        }
+
+        public int getIdKategori() {
+            return idKategori;
+        }
+
+        public void setIdKategori(int idKategori) {
+            this.idKategori = idKategori;
+        }
+
+        public String getNamaKategori() {
+            return namaKategori;
+        }
+
+        public void setNamaKategori(String namaKategori) {
+            this.namaKategori = namaKategori;
+        }
+
+        public int getTotalBarang() {
+            return totalBarang;
+        }
+
+        public void setTotalBarang(int totalBarang) {
+            this.totalBarang = totalBarang;
+        }
+
+        public boolean isDipakai() {
+            return dipakai;
+        }
+
+        public void setDipakai(boolean dipakai) {
+            this.dipakai = dipakai;
+        }
     }
 
     // Mengambil seluruh kategori dari database. (dropdown)
