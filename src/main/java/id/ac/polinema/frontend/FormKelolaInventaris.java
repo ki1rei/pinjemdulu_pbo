@@ -3,6 +3,7 @@ package id.ac.polinema.frontend;
 import id.ac.polinema.backend.Inventaris;
 import id.ac.polinema.backend.Kategori;
 import id.ac.polinema.backend.Kategori.InfoKategori;
+import id.ac.polinema.backend.SupabaseStorage;
 
 import java.awt.*;
 import java.awt.event.*;
@@ -10,19 +11,25 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.DocumentEvent;
@@ -37,6 +44,11 @@ public class FormKelolaInventaris extends JPanel {
 
     private static final long BATAS_UKURAN_FOTO = 2L * 1024L * 1024L;
     private static final int BARIS_PER_HALAMAN = 8;
+    private static final String PLACEHOLDER_KATEGORI = "Pilih kategori";
+    private static final HttpClient HTTP_CLIENT_GAMBAR = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
 
     // Palet warna sesuai desain web PinjemDulu
     private static final Color BG_HALAMAN = new Color(0xF8, 0xFA, 0xFC);
@@ -923,14 +935,42 @@ public class FormKelolaInventaris extends JPanel {
         body.add(buatBarisDetail("Deskripsi", kotakDeskripsi, true));
 
         // Foto Barang
-        JLabel gambar = new JLabel("Tidak ada foto", SwingConstants.CENTER);
+        boolean adaFoto = barang.getFotoPath() != null && !barang.getFotoPath().isBlank();
+        JLabel gambar = new JLabel(adaFoto ? "Memuat..." : "Tidak ada foto", SwingConstants.CENTER);
         gambar.setFont(fontReguler);
         gambar.setForeground(TEKS_SEKUNDER);
         gambar.setPreferredSize(new Dimension(210, 170));
-        ImageIcon icon = buatIkonFotoProporsional(barang.getFotoPath(), 200, 160);
-        if (icon != null) {
-            gambar.setIcon(icon);
-            gambar.setText("");
+        if (adaFoto) {
+            new SwingWorker<ImageIcon, Void>() {
+                @Override
+                protected ImageIcon doInBackground() {
+                    return buatIkonFotoProporsional(barang.getFotoPath(), 200, 160);
+                }
+
+                @Override
+                protected void done() {
+                    if (!dialog.isDisplayable()) {
+                        return;
+                    }
+                    try {
+                        ImageIcon icon = get();
+                        if (icon != null) {
+                            gambar.setIcon(icon);
+                            gambar.setText("");
+                        } else {
+                            gambar.setIcon(null);
+                            gambar.setText("Foto gagal dimuat");
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        gambar.setIcon(null);
+                        gambar.setText("Foto gagal dimuat");
+                    } catch (ExecutionException e) {
+                        gambar.setIcon(null);
+                        gambar.setText("Foto gagal dimuat");
+                    }
+                }
+            }.execute();
         }
 
         PanelBulat kotakFoto = new PanelBulat(10, BG_HALAMAN, BORDER_KARTU);
@@ -1104,11 +1144,7 @@ public class FormKelolaInventaris extends JPanel {
                     muatKategori();
                     loadData();
                     if (cmbKategoriForm != null) {
-                        cmbKategoriForm.removeAllItems();
-                        for (String kategori : daftarKategori.keySet()) {
-                            cmbKategoriForm.addItem(kategori);
-                        }
-                        cmbKategoriForm.setSelectedItem(nama);
+                        isiOpsiKategoriForm(cmbKategoriForm, nama);
                     }
                     JOptionPane.showMessageDialog(dialog,
                             modeEdit ? "Kategori berhasil diubah." : "Kategori berhasil ditambahkan.",
@@ -1178,11 +1214,9 @@ public class FormKelolaInventaris extends JPanel {
         txtJumlah.setFont(fontReguler);
         pasangValidasiAngka(txtJumlah);
 
-        JComboBox<String> cmbKategoriForm = new JComboBox<>(daftarKategori.keySet().toArray(new String[0]));
+        JComboBox<String> cmbKategoriForm = new JComboBox<>();
         cmbKategoriForm.setFont(fontReguler);
-        if (modeUbah) {
-            cmbKategoriForm.setSelectedItem(namaKategori(barang.getIdKategori()));
-        }
+        isiOpsiKategoriForm(cmbKategoriForm, modeUbah ? namaKategori(barang.getIdKategori()) : null);
         TombolBulat btnTambahKategori = new TombolBulat("+ Kategori", 8, TAB_AKTIF_BG, TAB_AKTIF_FG,
                 BADGE_BIRU_BG, null);
         btnTambahKategori.setFont(fontTebal);
@@ -1214,12 +1248,13 @@ public class FormKelolaInventaris extends JPanel {
 
         JLabel lblNamaFoto = new JLabel(
                 modeUbah && barang.getFotoPath() != null && !barang.getFotoPath().isBlank()
-                        ? Paths.get(barang.getFotoPath()).getFileName().toString()
+                        ? ekstrakNamaFile(barang.getFotoPath())
                         : "Tidak ada gambar dipilih");
         lblNamaFoto.setFont(fontKecil);
         lblNamaFoto.setForeground(TEKS_SEKUNDER);
 
         final File[] fileFotoDipilih = new File[1];
+        final boolean[] fotoDihapus = { false };
         TombolBulat btnPilihFoto = new TombolBulat("Pilih Gambar", 8, BG_KARTU, TEKS_UTAMA, GARIS_PEMISAH, BORDER_KARTU);
         btnPilihFoto.setFont(fontReguler);
         btnPilihFoto.setMargin(new Insets(6, 12, 6, 12));
@@ -1230,11 +1265,37 @@ public class FormKelolaInventaris extends JPanel {
         btnHapusFoto.setMargin(new Insets(6, 12, 6, 12));
 
         if (modeUbah && barang.getFotoPath() != null && !barang.getFotoPath().isBlank()) {
-            ImageIcon iconAwal = buatIkonFotoProporsional(barang.getFotoPath(), 150, 110);
-            if (iconAwal != null) {
-                lblFoto.setIcon(iconAwal);
-                lblFoto.setText("");
-            }
+            lblFoto.setText("Memuat...");
+            new SwingWorker<ImageIcon, Void>() {
+                @Override
+                protected ImageIcon doInBackground() {
+                    return buatIkonFotoProporsional(barang.getFotoPath(), 150, 110);
+                }
+
+                @Override
+                protected void done() {
+                    if (!dialog.isDisplayable() || fileFotoDipilih[0] != null || fotoDihapus[0]) {
+                        return;
+                    }
+                    try {
+                        ImageIcon iconAwal = get();
+                        if (iconAwal != null) {
+                            lblFoto.setIcon(iconAwal);
+                            lblFoto.setText("");
+                        } else {
+                            lblFoto.setIcon(null);
+                            lblFoto.setText("Gagal memuat");
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        lblFoto.setIcon(null);
+                        lblFoto.setText("Gagal memuat");
+                    } catch (ExecutionException e) {
+                        lblFoto.setIcon(null);
+                        lblFoto.setText("Gagal memuat");
+                    }
+                }
+            }.execute();
         }
 
         btnPilihFoto.addActionListener(e -> {
@@ -1266,6 +1327,7 @@ public class FormKelolaInventaris extends JPanel {
                     return;
                 }
                 fileFotoDipilih[0] = file;
+                fotoDihapus[0] = false;
                 lblFoto.setIcon(preview);
                 lblFoto.setText("");
                 lblNamaFoto.setText(file.getName());
@@ -1274,6 +1336,7 @@ public class FormKelolaInventaris extends JPanel {
 
         btnHapusFoto.addActionListener(e -> {
             fileFotoDipilih[0] = null;
+            fotoDihapus[0] = true;
             lblFoto.setIcon(null);
             lblFoto.setText("Belum ada gambar");
             lblNamaFoto.setText("Tidak ada gambar dipilih");
@@ -1365,8 +1428,15 @@ public class FormKelolaInventaris extends JPanel {
                 txtDeskripsi.requestFocusInWindow();
                 return;
             }
-            if (cmbKategoriForm.getSelectedItem() == null) {
+            if (daftarKategori.isEmpty()) {
                 tampilkanPeringatan(dialog, "Kategori belum tersedia. Tambahkan kategori terlebih dahulu.");
+                return;
+            }
+            Object kategoriDipilih = cmbKategoriForm.getSelectedItem();
+            if (kategoriDipilih == null || cmbKategoriForm.getSelectedIndex() <= 0
+                    || PLACEHOLDER_KATEGORI.equals(kategoriDipilih.toString())) {
+                tampilkanPeringatan(dialog, "Kategori barang wajib dipilih.");
+                cmbKategoriForm.requestFocusInWindow();
                 return;
             }
             if (!jumlahText.matches("[0-9]{1,3}")) {
@@ -1381,11 +1451,9 @@ public class FormKelolaInventaris extends JPanel {
                 return;
             }
 
-            boolean fotoDihapusSaatUbah = modeUbah
-                    && lblNamaFoto.getText().equals("Tidak ada gambar dipilih");
             boolean belumAdaFoto = fileFotoDipilih[0] == null
                     && (!modeUbah || barang.getFotoPath() == null || barang.getFotoPath().isBlank()
-                            || fotoDihapusSaatUbah);
+                            || fotoDihapus[0]);
             if (belumAdaFoto) {
                 tampilkanPeringatan(dialog, "Gambar barang wajib dipilih.");
                 return;
@@ -1398,44 +1466,85 @@ public class FormKelolaInventaris extends JPanel {
                 return;
             }
 
-            String fotoPath = modeUbah ? barang.getFotoPath() : null;
-            if (fileFotoDipilih[0] != null) {
-                try {
-                    fotoPath = simpanFotoLokal(fileFotoDipilih[0]);
-                } catch (IOException ex) {
-                    tampilkanPeringatan(dialog, "Gambar gagal disimpan: " + ex.getMessage());
-                    return;
-                }
-            } else if (modeUbah && barang.getFotoPath() != null && !barang.getFotoPath().isBlank()
-                    && lblNamaFoto.getText().equals("Tidak ada gambar dipilih")) {
-                fotoPath = null;
-            }
+            String kondisiTerpilih = cmbKondisiForm.getSelectedItem().toString();
+            File fileBaru = fileFotoDipilih[0];
+            boolean hapusFotoLama = modeUbah && fotoDihapus[0];
+            String fotoPathLama = modeUbah ? barang.getFotoPath() : null;
 
-            Inventaris data = new Inventaris(
-                    modeUbah ? barang.getIdInventaris() : 0,
-                    idOrganisasi,
-                    idKategori,
-                    nama,
-                    jumlah,
-                    cmbKondisiForm.getSelectedItem().toString(),
-                    deskripsi,
-                    fotoPath,
-                    0);
+            btnSimpan.setEnabled(false);
+            btnSimpan.setText("Memuat...");
+            btnBatal.setEnabled(false);
+            btnPilihFoto.setEnabled(false);
+            btnHapusFoto.setEnabled(false);
+            dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+            dialog.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
-            try {
-                boolean berhasil = modeUbah ? Inventaris.ubah(data) : Inventaris.tambah(data);
-                if (berhasil) {
-                    JOptionPane.showMessageDialog(dialog,
-                            modeUbah ? "Data barang berhasil diubah." : "Barang berhasil ditambahkan.",
-                            "Berhasil", JOptionPane.INFORMATION_MESSAGE);
-                    dialog.dispose();
-                    loadData();
-                } else {
-                    tampilkanPeringatan(dialog, "Data barang gagal disimpan.");
+            new SwingWorker<Boolean, Void>() {
+                @Override
+                protected Boolean doInBackground() throws Exception {
+                    String fotoPath = fotoPathLama;
+                    if (fileBaru != null) {
+                        fotoPath = SupabaseStorage.upload(fileBaru);
+                    } else if (hapusFotoLama) {
+                        fotoPath = null;
+                    }
+
+                    Inventaris data = new Inventaris(
+                            modeUbah ? barang.getIdInventaris() : 0,
+                            idOrganisasi,
+                            idKategori,
+                            nama,
+                            jumlah,
+                            kondisiTerpilih,
+                            deskripsi,
+                            fotoPath,
+                            0);
+
+                    return modeUbah ? Inventaris.ubah(data) : Inventaris.tambah(data);
                 }
-            } catch (SQLException ex) {
-                tampilkanError("Gagal menyimpan data barang.", ex);
-            }
+
+                @Override
+                protected void done() {
+                    dialog.setCursor(Cursor.getDefaultCursor());
+                    dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                    btnSimpan.setEnabled(true);
+                    btnSimpan.setText("Simpan");
+                    btnBatal.setEnabled(true);
+                    btnPilihFoto.setEnabled(true);
+                    btnHapusFoto.setEnabled(true);
+
+                    try {
+                        boolean berhasil = get();
+                        if (berhasil) {
+                            JOptionPane.showMessageDialog(dialog,
+                                    modeUbah ? "Data barang berhasil diubah." : "Barang berhasil ditambahkan.",
+                                    "Berhasil", JOptionPane.INFORMATION_MESSAGE);
+                            dialog.dispose();
+                            loadData();
+                        } else {
+                            tampilkanPeringatan(dialog, "Data barang gagal disimpan.");
+                        }
+                    } catch (ExecutionException ex) {
+                        Throwable cause = ex.getCause();
+                        if (cause instanceof SQLException sqlEx) {
+                            tampilkanError("Gagal menyimpan data barang.", sqlEx);
+                        } else if (cause instanceof IOException ioEx) {
+                            JOptionPane.showMessageDialog(dialog,
+                                    "Gambar gagal diunggah: " + ioEx.getMessage(),
+                                    "Gagal Unggah Gambar", JOptionPane.ERROR_MESSAGE);
+                        } else {
+                            String detail = (cause != null && cause.getMessage() != null)
+                                    ? cause.getMessage()
+                                    : "Terjadi kesalahan yang tidak diketahui.";
+                            JOptionPane.showMessageDialog(dialog,
+                                    "Gagal menyimpan data barang: " + detail,
+                                    "Error", JOptionPane.ERROR_MESSAGE);
+                        }
+                    } catch (InterruptedException ex) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }.execute();
         });
 
         dialog.getRootPane().setDefaultButton(btnSimpan);
@@ -1445,6 +1554,19 @@ public class FormKelolaInventaris extends JPanel {
                 Math.min(tinggiMaks, dialog.getPreferredSize().height + 20));
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
+    }
+
+    private void isiOpsiKategoriForm(JComboBox<String> combo, String pilihanTerpilih) {
+        combo.removeAllItems();
+        combo.addItem(PLACEHOLDER_KATEGORI);
+        for (String kategori : daftarKategori.keySet()) {
+            combo.addItem(kategori);
+        }
+        if (pilihanTerpilih != null && daftarKategori.containsKey(pilihanTerpilih)) {
+            combo.setSelectedItem(pilihanTerpilih);
+        } else {
+            combo.setSelectedIndex(0);
+        }
     }
 
     private JDialog buatModalDasar(Window pemilik, String judul) {
@@ -1497,14 +1619,38 @@ public class FormKelolaInventaris extends JPanel {
         JOptionPane.showMessageDialog(parent, pesan, "Validasi Form", JOptionPane.WARNING_MESSAGE);
     }
 
-    private String simpanFotoLokal(File sumber) throws IOException {
-        Path folder = Paths.get("uploads", "inventaris");
-        Files.createDirectories(folder);
-        String ekstensi = ekstensiFile(sumber.getName());
-        String namaFile = UUID.randomUUID().toString() + "." + ekstensi;
-        Path tujuan = folder.resolve(namaFile);
-        Files.copy(sumber.toPath(), tujuan, StandardCopyOption.REPLACE_EXISTING);
-        return folder.resolve(namaFile).toString().replace('\\', '/');
+    private boolean adalahUrlHttp(String lokasi) {
+        if (lokasi == null) {
+            return false;
+        }
+        String lower = lokasi.trim().toLowerCase();
+        return lower.startsWith("http://") || lower.startsWith("https://");
+    }
+
+    private String ekstrakNamaFile(String lokasi) {
+        if (lokasi == null || lokasi.isBlank()) {
+            return "";
+        }
+        String bersih = lokasi.trim();
+        if (adalahUrlHttp(bersih)) {
+            try {
+                String pathUrl = URI.create(bersih).getPath();
+                if (pathUrl != null && !pathUrl.isBlank()) {
+                    int idx = pathUrl.lastIndexOf('/');
+                    return idx >= 0 ? pathUrl.substring(idx + 1) : pathUrl;
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+            int idx = bersih.lastIndexOf('/');
+            return idx >= 0 ? bersih.substring(idx + 1) : bersih;
+        }
+        try {
+            Path nama = Paths.get(bersih).getFileName();
+            return nama != null ? nama.toString() : bersih;
+        } catch (Exception e) {
+            int idx = Math.max(bersih.lastIndexOf('/'), bersih.lastIndexOf('\\'));
+            return idx >= 0 ? bersih.substring(idx + 1) : bersih;
+        }
     }
 
     private String ekstensiFile(String namaFile) {
@@ -1517,24 +1663,59 @@ public class FormKelolaInventaris extends JPanel {
             return null;
         }
         try {
-            Path path = Paths.get(lokasi);
-            if (!Files.exists(path)) {
-                return null;
+            byte[] data;
+            if (adalahUrlHttp(lokasi)) {
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(lokasi.trim()))
+                        .timeout(Duration.ofSeconds(20))
+                        .GET()
+                        .build();
+                HttpResponse<byte[]> response = HTTP_CLIENT_GAMBAR.send(
+                        request, HttpResponse.BodyHandlers.ofByteArray());
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    return null;
+                }
+                data = response.body();
+            } else {
+                Path path = Paths.get(lokasi);
+                if (!Files.exists(path)) {
+                    return null;
+                }
+                data = Files.readAllBytes(path);
             }
-            ImageIcon asli = new ImageIcon(path.toAbsolutePath().toString());
-            int lebarAsli = asli.getIconWidth();
-            int tinggiAsli = asli.getIconHeight();
-            if (lebarAsli <= 0 || tinggiAsli <= 0) {
-                return null;
-            }
-            double skala = Math.min((double) maksLebar / lebarAsli, (double) maksTinggi / tinggiAsli);
-            int lebarBaru = Math.max(1, (int) Math.round(lebarAsli * skala));
-            int tinggiBaru = Math.max(1, (int) Math.round(tinggiAsli * skala));
-            Image gambar = asli.getImage().getScaledInstance(lebarBaru, tinggiBaru, Image.SCALE_SMOOTH);
-            return new ImageIcon(gambar);
+            return buatIkonDariBytes(data, maksLebar, maksTinggi);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private ImageIcon buatIkonDariBytes(byte[] data, int maksLebar, int maksTinggi) throws IOException {
+        if (data == null || data.length == 0) {
+            return null;
+        }
+        Image sumber = ImageIO.read(new ByteArrayInputStream(data));
+        int lebarAsli;
+        int tinggiAsli;
+        if (sumber != null) {
+            lebarAsli = sumber.getWidth(null);
+            tinggiAsli = sumber.getHeight(null);
+        } else {
+            ImageIcon fallback = new ImageIcon(data);
+            sumber = fallback.getImage();
+            lebarAsli = fallback.getIconWidth();
+            tinggiAsli = fallback.getIconHeight();
+        }
+        if (lebarAsli <= 0 || tinggiAsli <= 0) {
+            return null;
+        }
+        double skala = Math.min((double) maksLebar / lebarAsli, (double) maksTinggi / tinggiAsli);
+        int lebarBaru = Math.max(1, (int) Math.round(lebarAsli * skala));
+        int tinggiBaru = Math.max(1, (int) Math.round(tinggiAsli * skala));
+        Image gambar = sumber.getScaledInstance(lebarBaru, tinggiBaru, Image.SCALE_SMOOTH);
+        return new ImageIcon(gambar);
     }
 
     private void hapusBarang(Inventaris barang) {
@@ -1992,6 +2173,9 @@ public class FormKelolaInventaris extends JPanel {
             Shape bentuk = new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 1.0, getHeight() - 1.0, radius, radius);
             Color latar = (sedangHover && warnaHover != null) ? warnaHover : warnaBg;
             if (latar != null) {
+                if (!isEnabled()) {
+                    latar = new Color(latar.getRed(), latar.getGreen(), latar.getBlue(), 130);
+                }
                 g2.setColor(latar);
                 g2.fill(bentuk);
             }
