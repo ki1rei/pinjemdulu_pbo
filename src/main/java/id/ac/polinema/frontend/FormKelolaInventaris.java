@@ -640,7 +640,7 @@ public class FormKelolaInventaris extends JPanel {
         panelPaginationKategori.repaint();
     }
 
-    /** Dipanggil FormUtama setiap halaman dibuka kembali agar data selalu terbaru. */
+    // Dipanggil FormUtama setiap halaman dibuka kembali agar data selalu terbaru.
     public void refreshData() {
         loadData();
     }
@@ -1199,10 +1199,7 @@ public class FormKelolaInventaris extends JPanel {
         }
     }
 
-    /**
-     * Form memakai JDialog terpisah agar pesan validasi dapat ditutup tanpa menutup
-     * form.
-     */
+    //Form memakai JDialog terpisah agar pesan validasi dapat ditutup tanpa menutup form
     private void tampilkanForm(Inventaris barang) {
         boolean modeUbah = barang != null;
         Window pemilik = SwingUtilities.getWindowAncestor(this);
@@ -1592,10 +1589,7 @@ public class FormKelolaInventaris extends JPanel {
         panel.add(input, gbc);
     }
 
-    /**
-     * KeyListener membatasi tombol yang diketik; validasi submit tetap menjadi
-     * pengaman tambahan.
-     */
+    //KeyListener membatasi tombol yang diketik; validasi submit tetap menjadi pengaman tambahan
     private void pasangValidasiAngka(JTextField field) {
         field.addKeyListener(new KeyAdapter() {
             @Override
