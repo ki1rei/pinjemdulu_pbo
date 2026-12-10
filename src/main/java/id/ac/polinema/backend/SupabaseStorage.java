@@ -11,9 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.UUID;
 
-/**
- * Helper untuk mengunggah file gambar inventaris ke Supabase Storage.
- */
+//Helper untuk mengunggah file gambar inventaris ke Supabase Storage.
 public final class SupabaseStorage {
 
     public static final String SUPABASE_URL = "https://ubvtokbytiqfzdedbqbx.supabase.co";
@@ -31,17 +29,15 @@ public final class SupabaseStorage {
     private SupabaseStorage() {
     }
 
-    /**
-     * Mengembalikan URL publik untuk nama objek pada bucket inventaris.
-     */
+    
+    //Mengembalikan URL publik untuk nama objek pada bucket inventaris.
     public static String publicUrl(String namaObjek) {
         return SUPABASE_URL + "/storage/v1/object/public/" + BUCKET + "/" + namaObjek;
     }
 
-    /**
-     * Mengunggah file gambar (JPG/JPEG/PNG, maks 2 MB) ke bucket inventaris
-     * dengan nama objek UUID acak dan mengembalikan URL publiknya.
-     */
+
+    //Mengunggah file gambar (JPG/JPEG/PNG, maks 2 MB) ke bucket inventaris dengan nama objek UUID acak
+    // dan mengembalikan URL publiknya.
     public static String upload(File file) throws IOException {
         if (file == null || !file.isFile()) {
             throw new IOException("File gambar tidak ditemukan.");
@@ -53,10 +49,8 @@ public final class SupabaseStorage {
         return upload(file, UUID.randomUUID() + "." + ext);
     }
 
-    /**
-     * Mengunggah file gambar (JPG/JPEG/PNG, maks 2 MB) ke bucket inventaris
-     * menggunakan nama objek tertentu dan mengembalikan URL publiknya.
-     */
+    
+    //Mengunggah file gambar (JPG/JPEG/PNG, maks 2 MB) ke bucket inventaris menggunakan nama objek tertentu dan mengembalikan URL publiknya.
     public static String upload(File file, String namaObjek) throws IOException {
         if (file == null || !file.isFile()) {
             throw new IOException("File gambar tidak ditemukan.");
