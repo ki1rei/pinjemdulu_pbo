@@ -119,8 +119,45 @@ public class Inventaris {
         return daftar;
     }
 
+    // Mengecek apakah nama barang sudah digunakan oleh barang aktif lain pada organisasi yang sama.
+    public static boolean sudahAdaNamaBarang(
+            int idOrganisasi, String namaBarang, int kecualiIdInventaris) throws SQLException {
+
+        if (namaBarang == null || namaBarang.isBlank()) {
+            return false;
+        }
+
+        String sql =
+                "SELECT EXISTS (" +
+                "SELECT 1 FROM inventaris " +
+                "WHERE id_organisasi = ? " +
+                "AND LOWER(btrim(nama_barang)) = LOWER(btrim(?)) " +
+                "AND deleted_at IS NULL " +
+                "AND id_inventaris <> ?" +
+                ")";
+
+        try (Connection conn = DBHelper.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idOrganisasi);
+            ps.setString(2, namaBarang.trim());
+            ps.setInt(3, kecualiIdInventaris);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        }
+    }
+
     // Menambahkan barang inventaris.
     public static boolean tambah(Inventaris data) throws SQLException {
+        String namaBersih = data.namaBarang == null ? "" : data.namaBarang.trim();
+        if (sudahAdaNamaBarang(data.idOrganisasi, namaBersih, 0)) {
+            throw new SQLException(
+                    "Nama barang \"" + namaBersih + "\" sudah terdaftar di organisasi ini.",
+                    "23505");
+        }
+
         String sql =
                 "INSERT INTO inventaris " +
                 "(id_organisasi, id_kategori, nama_barang, total_unit, " +
@@ -132,7 +169,7 @@ public class Inventaris {
 
             ps.setInt(1, data.idOrganisasi);
             ps.setInt(2, data.idKategori);
-            ps.setString(3, data.namaBarang);
+            ps.setString(3, namaBersih);
             ps.setInt(4, data.totalUnit);
             ps.setString(5, data.kondisi);
             ps.setString(6, data.deskripsi);
@@ -144,6 +181,13 @@ public class Inventaris {
 
     // Mengubah data barang inventaris.
     public static boolean ubah(Inventaris data) throws SQLException {
+        String namaBersih = data.namaBarang == null ? "" : data.namaBarang.trim();
+        if (sudahAdaNamaBarang(data.idOrganisasi, namaBersih, data.idInventaris)) {
+            throw new SQLException(
+                    "Nama barang \"" + namaBersih + "\" sudah terdaftar di organisasi ini.",
+                    "23505");
+        }
+
         String sql =
                 "UPDATE inventaris SET id_kategori = ?, nama_barang = ?, " +
                 "total_unit = ?, kondisi = ?::kondisi_barang, " +
@@ -155,7 +199,7 @@ public class Inventaris {
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, data.idKategori);
-            ps.setString(2, data.namaBarang);
+            ps.setString(2, namaBersih);
             ps.setInt(3, data.totalUnit);
             ps.setString(4, data.kondisi);
             ps.setString(5, data.deskripsi);
