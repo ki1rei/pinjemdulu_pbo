@@ -92,11 +92,9 @@ public class FormKelolaPengembalian extends JPanel {
         JButton btnDetail = new JButton("Detail");
         JButton btnSetujui = new JButton("Setujui");
         JButton btnTolak = new JButton("Tolak");
-        JButton btnCatat = new JButton("Catat Pengembalian");
         panelBawah.add(btnDetail);
         panelBawah.add(btnSetujui);
         panelBawah.add(btnTolak);
-        panelBawah.add(btnCatat);
         add(panelBawah, BorderLayout.SOUTH);
 
         btnCari.addActionListener(e -> loadData());
@@ -114,7 +112,6 @@ public class FormKelolaPengembalian extends JPanel {
         btnDetail.addActionListener(e -> lihatDetail(tabel.getSelectedRow()));
         btnSetujui.addActionListener(e -> setujui());
         btnTolak.addActionListener(e -> tolak());
-        btnCatat.addActionListener(e -> catatPengembalian());
 
         loadData();
     }
@@ -183,8 +180,8 @@ public class FormKelolaPengembalian extends JPanel {
         Data d = daftar.get(baris);
         if (d.idPengembalian() == null) {
             JOptionPane.showMessageDialog(this,
-                    "Peminjam belum mengajukan pengembalian untuk barang ini.\n"
-                    + "Jika barang sudah kembali, gunakan tombol 'Catat Pengembalian'.");
+                    "Peminjam belum mengajukan pengembalian untuk barang ini, jadi tidak ada yang bisa ditolak.\n"
+                    + "Jika barang sudah kembali, gunakan tombol 'Setujui'.");
             return null;
         }
         if (d.status() != Status.MENUNGGU) {
@@ -195,61 +192,12 @@ public class FormKelolaPengembalian extends JPanel {
         return d;
     }
 
-    private void setujui() {
-        Data d = pilihanMenunggu();
-        if (d == null) {
-            return;
-        }
-        JTextField txtTanggal = new JTextField(LocalDate.now().toString());
-        JComboBox<String> cmbKondisi = new JComboBox<>(new String[]{"Baik", "Rusak"});
-        JTextField txtSanksi = new JTextField();
-        JTextField txtFoto = new JTextField();
-
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Barang"));
-        form.add(new JLabel(d.namaBarang() + " (" + d.jumlahUnit() + " unit)"));
-        form.add(new JLabel("Tanggal Kembali (YYYY-MM-DD)"));
-        form.add(txtTanggal);
-        form.add(new JLabel("Kondisi Barang"));
-        form.add(cmbKondisi);
-        form.add(new JLabel("Sanksi (opsional)"));
-        form.add(txtSanksi);
-        form.add(new JLabel("Path foto kondisi (opsional)"));
-        form.add(txtFoto);
-
-        while (true) {
-            int hasil = JOptionPane.showConfirmDialog(this, form, "Setujui Pengembalian",
-                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (hasil != JOptionPane.OK_OPTION) {
-                return;
-            }
-            LocalDate tgl;
-            try {
-                tgl = LocalDate.parse(txtTanggal.getText().trim());
-            } catch (DateTimeParseException ex) {
-                JOptionPane.showMessageDialog(this, "Format tanggal harus YYYY-MM-DD.");
-                continue;
-            }
-            try {
-                String foto = txtFoto.getText().isBlank() ? null : txtFoto.getText().trim();
-                KelolaPengembalianDAO.setujui(d.idPengembalian(), pjNim, d.jumlahUnit(),
-                        java.sql.Date.valueOf(tgl), (String) cmbKondisi.getSelectedItem(),
-                        foto, txtSanksi.getText());
-                JOptionPane.showMessageDialog(this, "Pengembalian disetujui (status: Dikembalikan).");
-                loadData();
-            } catch (SQLException e) {
-                tampilkanError("Gagal menyetujui pengembalian.", e);
-            }
-            return;
-        }
-    }
-
     /**
-     * Catat Pengembalian (padanan "Catat Pengambilan" di Kelola Peminjaman): PJ mencatat
-     * barang yang benar-benar sudah kembali. Berlaku untuk baris berstatus Menunggu
-     * (diajukan peminjam), Dipinjam maupun Terlambat (belum diajukan, PJ mencatat langsung).
+     * Setujui = Catat Pengembalian. Menampilkan form pencatatan pengembalian barang (tanggal,
+     * kondisi, foto, sanksi). Berlaku untuk baris berstatus Menunggu (diajukan peminjam),
+     * Dipinjam maupun Terlambat (belum diajukan, PJ mencatat langsung).
      */
-    private void catatPengembalian() {
+    private void setujui() {
         int baris = tabel.getSelectedRow();
         if (baris < 0 || baris >= daftar.size()) {
             JOptionPane.showMessageDialog(this, "Pilih data pengembalian terlebih dahulu.");
@@ -323,8 +271,9 @@ public class FormKelolaPengembalian extends JPanel {
             try {
                 Integer idPengembalian = d.idPengembalian();
                 if (idPengembalian == null) {
+                    // Belum diajukan peminjam: buat dulu data pengembaliannya, lalu langsung disetujui.
                     int baru = KelolaPengembalianDAO.ajukan(d.idPeminjaman(), d.nimPeminjam());
-                    idPengembalian = baru > 0 ? baru : cariIdPengembalian(d.idPeminjaman());
+                    idPengembalian = baru > 0 ? Integer.valueOf(baru) : cariIdPengembalian(d.idPeminjaman());
                     if (idPengembalian == null) {
                         throw new SQLException("Data pengembalian baru tidak ditemukan.");
                     }
