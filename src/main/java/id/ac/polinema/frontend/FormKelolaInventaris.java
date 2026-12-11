@@ -1479,6 +1479,13 @@ public class FormKelolaInventaris extends JPanel {
             new SwingWorker<Boolean, Void>() {
                 @Override
                 protected Boolean doInBackground() throws Exception {
+                    int idKecuali = modeUbah ? barang.getIdInventaris() : 0;
+                    if (Inventaris.sudahAdaNamaBarang(idOrganisasi, nama, idKecuali)) {
+                        throw new SQLException(
+                                "Nama barang \"" + nama + "\" sudah ada. Gunakan nama yang lain.",
+                                "23505");
+                    }
+
                     String fotoPath = fotoPathLama;
                     if (fileBaru != null) {
                         fotoPath = SupabaseStorage.upload(fileBaru);
@@ -1524,7 +1531,14 @@ public class FormKelolaInventaris extends JPanel {
                     } catch (ExecutionException ex) {
                         Throwable cause = ex.getCause();
                         if (cause instanceof SQLException sqlEx) {
-                            tampilkanError("Gagal menyimpan data barang.", sqlEx);
+                            if ("23505".equals(sqlEx.getSQLState())) {
+                                JOptionPane.showMessageDialog(dialog,
+                                        "Nama barang \"" + nama + "\" sudah ada. Gunakan nama yang lain.",
+                                        "Data Duplikat", JOptionPane.WARNING_MESSAGE);
+                                txtNama.requestFocusInWindow();
+                            } else {
+                                tampilkanError("Gagal menyimpan data barang.", sqlEx);
+                            }
                         } else if (cause instanceof IOException ioEx) {
                             JOptionPane.showMessageDialog(dialog,
                                     "Gambar gagal diunggah: " + ioEx.getMessage(),
