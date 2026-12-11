@@ -78,27 +78,27 @@ public class FormKelolaPengguna extends JPanel {
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(18, 20, 20, 20));
 
-        JLabel lblJudul = new JLabel("Kelola Pengguna");
+        JLabel lblJudul = new JLabel("Kelola Pengguna"); //JLabel Judul Halaman
         lblJudul.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
         add(lblJudul, BorderLayout.NORTH);
 
-        JTabbedPane tab = new JTabbedPane();
+        JTabbedPane tab = new JTabbedPane(); //JTabbedPane Tab List Pengguna Tab List Request Password
 
         // ---------------- TAB LIST PENGGUNA ----------------
         JPanel panelListPengguna = new JPanel(new BorderLayout(8, 8));
 
-        JPanel panelKontrolPengguna = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel panelKontrolPengguna = new JPanel(new FlowLayout(FlowLayout.LEFT)); //JPanel, Jlabel, JTextField Pencarian Nama Pengguna
         panelKontrolPengguna.add(new JLabel("Cari nama pengguna:"));
         txtCariPengguna = new JTextField(18);
         panelKontrolPengguna.add(txtCariPengguna);
 
-        JButton btnFilterPengguna = new JButton("Filter");
-        JButton btnTambahPengguna = new JButton("Tambah Pengguna");
+        JButton btnFilterPengguna = new JButton("Filter"); //Tombol Filter JButton
+        JButton btnTambahPengguna = new JButton("Tambah Pengguna"); //Tombol Filter Tambah Pengguna
         panelKontrolPengguna.add(btnFilterPengguna);
         panelKontrolPengguna.add(btnTambahPengguna);
         panelListPengguna.add(panelKontrolPengguna, BorderLayout.NORTH);
 
-        modelPengguna = new DefaultTableModel(
+        modelPengguna = new DefaultTableModel( //tabel list pengguna jtbale jscrollpane
                 new String[]{"No", "Nama", "NIM", "Status", "Role"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -110,8 +110,8 @@ public class FormKelolaPengguna extends JPanel {
         panelListPengguna.add(new JScrollPane(tabelPengguna), BorderLayout.CENTER);
 
         JPanel panelAksiPengguna = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnEditPengguna = new JButton("Edit Pengguna");
-        JButton btnStatusPengguna = new JButton("Aktifkan / Nonaktifkan");
+        JButton btnEditPengguna = new JButton("Edit Pengguna"); //button edit pengguna
+        JButton btnStatusPengguna = new JButton("Aktifkan / Nonaktifkan"); //button aktifka nontaktifkan
         panelAksiPengguna.add(btnEditPengguna);
         panelAksiPengguna.add(btnStatusPengguna);
         panelListPengguna.add(panelAksiPengguna, BorderLayout.SOUTH);
@@ -119,16 +119,16 @@ public class FormKelolaPengguna extends JPanel {
         // ---------------- TAB LIST REQUEST PASSWORD ----------------
         JPanel panelListRequest = new JPanel(new BorderLayout(8, 8));
 
-        JPanel panelKontrolRequest = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel panelKontrolRequest = new JPanel(new FlowLayout(FlowLayout.LEFT)); // j panel jlabel jtextfield, carian nama pengguna list req password
         panelKontrolRequest.add(new JLabel("Cari nama pengguna:"));
         txtCariRequest = new JTextField(18);
         panelKontrolRequest.add(txtCariRequest);
 
-        JButton btnFilterRequest = new JButton("Filter");
+        JButton btnFilterRequest = new JButton("Filter"); // tombol filter
         panelKontrolRequest.add(btnFilterRequest);
         panelListRequest.add(panelKontrolRequest, BorderLayout.NORTH);
 
-        modelRequest = new DefaultTableModel(
+        modelRequest = new DefaultTableModel( //tabel request password
                 new String[]{"No", "Nama", "NIM", "Tanggal Pengajuan", "Status", "Aksi"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -149,14 +149,14 @@ public class FormKelolaPengguna extends JPanel {
 
         // Aksi tab pengguna
         pasangPencarianOtomatis(txtCariPengguna, this::loadPengguna);
-        btnFilterPengguna.addActionListener(e -> tampilkanFilterPengguna());
-        btnTambahPengguna.addActionListener(e -> tambahPengguna());
-        btnEditPengguna.addActionListener(e -> editPengguna());
-        btnStatusPengguna.addActionListener(e -> ubahStatusPengguna());
+        btnFilterPengguna.addActionListener(e -> tampilkanFilterPengguna()); //Membuka Filter
+        btnTambahPengguna.addActionListener(e -> tambahPengguna()); // Membuka Tambah Pengguna
+        btnEditPengguna.addActionListener(e -> editPengguna()); // membuka edit pengguna
+        btnStatusPengguna.addActionListener(e -> ubahStatusPengguna()); //mengubah status akun pengguna
 
         // Aksi tab request password
         pasangPencarianOtomatis(txtCariRequest, this::loadRequestPassword);
-        btnFilterRequest.addActionListener(e -> tampilkanFilterRequest());
+        btnFilterRequest.addActionListener(e -> tampilkanFilterRequest()); // membuka filter
 
         loadPengguna();
         loadRequestPassword();
@@ -180,7 +180,7 @@ public class FormKelolaPengguna extends JPanel {
     }
 
     // Menolak karakter selain angka langsung pada komponen input NIM.
-    private void pasangFilterAngka(JTextField field) {
+    private void pasangFilterAngka(JTextField field) { //validasi nim hanya boleh angka
         ((AbstractDocument) field.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
             public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr)
@@ -228,7 +228,7 @@ public class FormKelolaPengguna extends JPanel {
         }
     }
 
-    private void tampilkanFilterPengguna() {
+    private void tampilkanFilterPengguna() { 
         JComboBox<String> cmbRole = new JComboBox<>(
                 new String[]{"Semua", ROLE_PEMINJAM, ROLE_PJ});
         JComboBox<String> cmbStatus = new JComboBox<>(
@@ -321,10 +321,10 @@ public class FormKelolaPengguna extends JPanel {
         dialog.setVisible(true);
     }
 
-    private void editPengguna() {
+    private void editPengguna() { //edit pengguna
         int baris = tabelPengguna.getSelectedRow();
         if (baris < 0) {
-            JOptionPane.showMessageDialog(this, "Pilih pengguna yang akan diedit.");
+            JOptionPane.showMessageDialog(this, "Pilih pengguna yang akan diedit."); // validasi harus memilih pengguna sebelum edit
             return;
         }
 
@@ -360,7 +360,7 @@ public class FormKelolaPengguna extends JPanel {
             if (namaBaru.equals(namaAwal) && nimBaru.equals(nimAwal)
                     && whatsappBaru.equals(whatsappAwal) && roleBaru.equals(roleAwal)) {
                 JOptionPane.showMessageDialog(dialog,
-                        "Tidak ada perubahan data pengguna.",
+                        "Tidak ada perubahan data pengguna.", //validasi tidak ada perubahan saat edit
                         "Tidak Ada Perubahan", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
@@ -418,9 +418,9 @@ public class FormKelolaPengguna extends JPanel {
         return dialog;
     }
 
-    private void ubahStatusPengguna() {
+    private void ubahStatusPengguna() { //aktifkan / nonaktifkan
         int baris = tabelPengguna.getSelectedRow();
-        if (baris < 0) {
+        if (baris < 0) { // validasi harus memilih pengguna sebelum mengubah status
             JOptionPane.showMessageDialog(this, "Pilih pengguna terlebih dahulu.");
             return;
         }
@@ -428,12 +428,12 @@ public class FormKelolaPengguna extends JPanel {
         DataPengguna dipilih = daftarPengguna.get(tabelPengguna.convertRowIndexToModel(baris));
         boolean aktifBaru = !dipilih.isAktif();
 
-        if (dipilih.getNim().equals(pjNim) && !aktifBaru) {
+        if (dipilih.getNim().equals(pjNim) && !aktifBaru) { // validasi pj tidak boleh menonaktifkan akunnya sendiri
             JOptionPane.showMessageDialog(this, "Akun sendiri tidak dapat dinonaktifkan.");
             return;
         }
 
-        int konfirmasi = JOptionPane.showConfirmDialog(
+        int konfirmasi = JOptionPane.showConfirmDialog( // validasi konfirmasi sebelum mengubah status
                 this,
                 "Yakin ingin " + (aktifBaru ? "mengaktifkan" : "menonaktifkan")
                         + " akun " + dipilih.getNama() + "?",
@@ -452,13 +452,13 @@ public class FormKelolaPengguna extends JPanel {
     }
 
     private boolean validasiInput(Component parent, String nama, String nim, String whatsapp) {
-        if (nama.isEmpty() || nim.isEmpty() || whatsapp.isEmpty()) {
+        if (nama.isEmpty() || nim.isEmpty() || whatsapp.isEmpty()) { //validasi nama wajib diisi, nim wajib diisi, whatsapp wajib diisi
             JOptionPane.showMessageDialog(parent,
                     "Nama, NIM, dan nomor WhatsApp wajib diisi.",
                     "Validasi Data", JOptionPane.WARNING_MESSAGE);
             return false;
         }
-        if (!nim.matches("\\d{12}")) {
+        if (!nim.matches("\\d{12}")) { //validasi nim harus tapat 12 angka
             JOptionPane.showMessageDialog(parent,
                     "NIM harus terdiri dari tepat 12 angka.",
                     "Validasi NIM", JOptionPane.WARNING_MESSAGE);
@@ -467,7 +467,7 @@ public class FormKelolaPengguna extends JPanel {
         return true;
     }
 
-    private String pesanErrorSimpanPengguna(SQLException error) {
+    private String pesanErrorSimpanPengguna(SQLException error) { //nim tidak boleh duplikat
         StringBuilder seluruhPesan = new StringBuilder();
         SQLException saatIni = error;
         boolean duplikat = false;
@@ -543,7 +543,7 @@ public class FormKelolaPengguna extends JPanel {
         }
     }
 
-    private void tampilkanFilterRequest() {
+    private void tampilkanFilterRequest() { //filter tab request password
         JComboBox<String> cmbStatus = new JComboBox<>(
                 new String[]{"Semua Status", "Menunggu", "Dikonfirmasi"});
         cmbStatus.setSelectedItem(filterStatusRequest);
@@ -584,7 +584,7 @@ public class FormKelolaPengguna extends JPanel {
     }
 
     private void tampilkanDetailRequest(int barisModel) {
-        if (barisModel < 0 || barisModel >= daftarRequest.size()) {
+        if (barisModel < 0 || barisModel >= daftarRequest.size()) { //validasi indeks baris request harus tersedia sebelum menampilkan detail atau memproses permintaan password
             return;
         }
 
@@ -599,8 +599,8 @@ public class FormKelolaPengguna extends JPanel {
                 this, detail, "Detail Request Password", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void setujuiRequestPassword(int barisModel) {
-        if (barisModel < 0 || barisModel >= daftarRequest.size()) {
+    private void setujuiRequestPassword(int barisModel) { //validasi request yang sudah diproses tidak dapat disetujui kembali
+        if (barisModel < 0 || barisModel >= daftarRequest.size()) { // validasi indeks baris request harus tersedia
             return;
         }
 
@@ -716,8 +716,8 @@ public class FormKelolaPengguna extends JPanel {
 
     // Renderer untuk menampilkan dua tombol di kolom Aksi.
     private class RendererAksiRequest extends JPanel implements TableCellRenderer {
-        private final JButton btnDetail = new JButton("Detail");
-        private final JButton btnSetujui = new JButton("Setujui Perubahan Password");
+        private final JButton btnDetail = new JButton("Detail"); // tombol detail
+        private final JButton btnSetujui = new JButton("Setujui Perubahan Password"); // tombol setujui perubahan password
 
         RendererAksiRequest() {
             setLayout(new FlowLayout(FlowLayout.CENTER, 4, 0));
@@ -729,7 +729,7 @@ public class FormKelolaPengguna extends JPanel {
         public Component getTableCellRendererComponent(
                 JTable table, Object value, boolean selected, boolean focus,
                 int row, int column) {
-            btnSetujui.setEnabled("Menunggu".equalsIgnoreCase(
+            btnSetujui.setEnabled("Menunggu".equalsIgnoreCase( //validasi tombol setujui hanya aktif untuk status menunggu
                     String.valueOf(table.getValueAt(row, 4))));
             return this;
         }
@@ -766,7 +766,7 @@ public class FormKelolaPengguna extends JPanel {
             boolean menunggu = "Menunggu".equalsIgnoreCase(
                     String.valueOf(table.getValueAt(row, 4)));
             btnSetujui.setEnabled(menunggu);
-            return panel;
+            return panel; // validasi button setujui hanya aktif untuk status menunggu
         }
 
         @Override

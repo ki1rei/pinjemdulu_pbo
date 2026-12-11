@@ -39,12 +39,12 @@ public class FormProfil extends JPanel {
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
 
-        JLabel judul = new JLabel("Profil Pengguna");
+        JLabel judul = new JLabel("Profil Pengguna"); //judul profil pengguna
         judul.setFont(judul.getFont().deriveFont(22f));
         c.gridx = 0; c.gridy = 0; c.gridwidth = 3;
         isi.add(judul, c);
 
-        tambahBagian(isi, "IDENTITAS PENGGUNA", 1, c);
+        tambahBagian(isi, "IDENTITAS PENGGUNA", 1, c); //bagian identitas pengguna
         tambahBaris(isi, "Nama", pengguna.getNama(), 2, c);
         tambahBaris(isi, "NIM", pengguna.getNim(), 3, c);
         tambahBaris(isi, "Organisasi", pengguna.getOrganisasi(), 4, c);
@@ -79,7 +79,7 @@ public class FormProfil extends JPanel {
         muatNoWhatsapp();
     }
 
-    private void tambahBagian(JPanel panel, String teks, int baris, GridBagConstraints c) {
+    private void tambahBagian(JPanel panel, String teks, int baris, GridBagConstraints c) { // bagian identitas pengguna
         JLabel label = new JLabel(teks);
         label.setFont(label.getFont().deriveFont(java.awt.Font.BOLD, 13f));
         c.gridx = 0; c.gridy = baris; c.gridwidth = 3;
@@ -152,31 +152,31 @@ public class FormProfil extends JPanel {
             String passwordBaru = new String(baru.getPassword());
             String ulang = new String(konfirmasi.getPassword());
 
-            if (lama.isEmpty() || passwordBaru.isEmpty() || ulang.isEmpty()) {
+            if (lama.isEmpty() || passwordBaru.isEmpty() || ulang.isEmpty()) { // validasi semua field wajib diisi
                 pesanValidasi.setText("Semua field password wajib diisi.");
                 return;
             }
-            if (lama.equals(passwordBaru)) {
+            if (lama.equals(passwordBaru)) { // validasi password baru tidak boleh sama dengan password saat ini
                 pesanValidasi.setText("Password baru tidak boleh sama dengan password saat ini.");
                 return;
             }
-            if (passwordBaru.length() < 8) {
+            if (passwordBaru.length() < 8) { // validasi ppassword baru minimal 8 karakter
                 pesanValidasi.setText("Password baru minimal 8 karakter.");
                 return;
             }
-            if (!passwordBaru.equals(ulang)) {
+            if (!passwordBaru.equals(ulang)) { // validasi konfirmasi password baru harus sesuai
                 pesanValidasi.setText("Konfirmasi password baru tidak sesuai.");
                 return;
             }
 
-            pesanValidasi.setText(" ");
+            pesanValidasi.setText(" "); // validasi meminta persetujuan sebelum mengirim perubahan ke database
             Object[] opsi = {"Kembali", "Kirim"};
             int pilihan = JOptionPane.showOptionDialog(dialog, "Ubah password?",
                     "Konfirmasi", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
                     null, opsi, opsi[0]);
             if (pilihan != 1) return;
 
-            try {
+            try { //validasi jika error
                 PenggunaDAO.ubahPasswordProfil(pengguna.getNim(), lama, passwordBaru);
                 JOptionPane.showMessageDialog(dialog, "Password berhasil diubah");
                 dialog.dispose();
@@ -234,7 +234,7 @@ public class FormProfil extends JPanel {
         prefix.setHorizontalAlignment(SwingConstants.CENTER);
         prefix.setPreferredSize(new Dimension(52, 30));
         JTextField nomor = new JTextField(20);
-        ((AbstractDocument) nomor.getDocument()).setDocumentFilter(
+        ((AbstractDocument) nomor.getDocument()).setDocumentFilter( // validasi document filter untuk membatasi input angka
                 new FormLupaPassword.FilterAngka(13));
         String nomorLama = FormLupaPassword.normalisasiNoWa(noWhatsapp);
         if (nomorLama != null) nomor.setText(nomorLama);
@@ -253,16 +253,16 @@ public class FormProfil extends JPanel {
         dialog.add(actions, BorderLayout.SOUTH);
         batal.addActionListener(e -> dialog.dispose());
         kirim.addActionListener(e -> {
-            String digit = FormLupaPassword.normalisasiNoWa(nomor.getText());
+            String digit = FormLupaPassword.normalisasiNoWa(nomor.getText()); // validasi memastikan nomor tidak kosong
             if (digit.isEmpty()) {
                 JOptionPane.showMessageDialog(dialog, "Nomor WhatsApp wajib diisi");
                 return;
             }
-            if (digit.length() < 9 || digit.length() > 12) {
+            if (digit.length() < 9 || digit.length() > 12) { //validasi panjang nomor 9-12 digit
                 JOptionPane.showMessageDialog(dialog, "Nomor WhatsApp tidak valid");
                 return;
             }
-            String nomorLamaNormal = FormLupaPassword.normalisasiNoWa(noWhatsapp);
+            String nomorLamaNormal = FormLupaPassword.normalisasiNoWa(noWhatsapp); // validasi nomor baru tidak boleh sama dengan nomor lama
             if (digit.equals(nomorLamaNormal)) {
                 JOptionPane.showMessageDialog(dialog,
                         "Nomor WhatsApp baru tidak boleh sama dengan nomor saat ini");
@@ -270,13 +270,13 @@ public class FormProfil extends JPanel {
             }
 
             Object[] opsi = {"Kembali", "Kirim"};
-            int pilihan = JOptionPane.showOptionDialog(dialog, "Edit nomor WhatsApp?",
+            int pilihan = JOptionPane.showOptionDialog(dialog, "Edit nomor WhatsApp?", // validasi konfirmasi sebelum perubahan nomor
                     "Konfirmasi", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
                     null, opsi, opsi[0]);
             if (pilihan != 1) return;
 
             String nomorBaru = PREFIX_WA + digit;
-            try {
+            try { //penanganan kesalahan database
                 PenggunaDAO.ubahNoWhatsappProfil(pengguna.getNim(), nomorBaru);
                 noWhatsapp = nomorBaru;
                 nilaiWa.setText(nomorBaru);

@@ -49,7 +49,7 @@ public class FormUtama extends JFrame {
         setLayout(new BorderLayout());
 
         // Sidebar statis: semua menu form yang sudah tersedia ditampilkan.
-        JPanel sidebar = new JPanel();
+        JPanel sidebar = new JPanel(); // sidebar jpanel boxlayout
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
         sidebar.setPreferredSize(new Dimension(230, 0));
         sidebar.setBorder(BorderFactory.createEmptyBorder(20, 15, 20, 15));
@@ -59,7 +59,7 @@ public class FormUtama extends JFrame {
         sidebar.add(lblJudul);
         sidebar.add(Box.createVerticalStrut(25));
 
-        JButton btnDashboard = buatTombolMenu("Dashboard");
+        JButton btnDashboard = buatTombolMenu("Dashboard"); //button
         JButton btnProfil = buatTombolMenu("Profile");
         JButton btnPeminjaman = buatTombolMenu("Peminjaman");
         JButton btnPengembalian = buatTombolMenu("Pengembalian");
@@ -88,7 +88,7 @@ public class FormUtama extends JFrame {
         sidebar.add(btnKeluar);
 
         // Area konten menggunakan CardLayout agar form berganti di jendela yang sama.
-        cardLayout = new CardLayout();
+        cardLayout = new CardLayout(); //area konten
         panelKonten = new JPanel(cardLayout);
         panelKonten.add(buatPanelDashboard(), HALAMAN_DASHBOARD);
 
@@ -102,7 +102,7 @@ public class FormUtama extends JFrame {
         btnKelolaPengembalian.addActionListener(e -> bukaKelolaPengembalian());
         btnKeluar.addActionListener(e -> keluarAplikasi());
 
-        add(sidebar, BorderLayout.WEST);
+        add(sidebar, BorderLayout.WEST); // area konten
         add(panelKonten, BorderLayout.CENTER);
 
         cardLayout.show(panelKonten, HALAMAN_DASHBOARD);
@@ -263,7 +263,7 @@ public class FormUtama extends JFrame {
         cardLayout.show(panelKonten, HALAMAN_KELOLA_PENGEMBALIAN);
     }
 
-    private boolean halamanSudahAda(String namaHalaman) {
+    private boolean halamanSudahAda(String namaHalaman) { //validasi halaman sudah pernah dibuat
         for (Component component : panelKonten.getComponents()) {
             if (namaHalaman.equals(component.getName())) {
                 return true;
@@ -272,7 +272,7 @@ public class FormUtama extends JFrame {
         return false;
     }
 
-    private void tampilkanPeringatanAkses() {
+    private void tampilkanPeringatanAkses() { //validasi pesan ditolak
         JOptionPane.showMessageDialog(
                 this,
                 "Menu ini hanya dapat diakses oleh Penanggung Jawab.",
@@ -280,7 +280,7 @@ public class FormUtama extends JFrame {
                 JOptionPane.WARNING_MESSAGE);
     }
 
-    private void keluarAplikasi() {
+    private void keluarAplikasi() { //validasi konfirmasi sebelum keluar aplikasi
         int jawaban = JOptionPane.showConfirmDialog(
                 this,
                 "Yakin ingin keluar dari aplikasi?",
