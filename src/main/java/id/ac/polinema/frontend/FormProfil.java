@@ -168,7 +168,11 @@ public class FormProfil extends JPanel {
                 pesanValidasi.setText("Konfirmasi password baru tidak sesuai.");
                 return;
             }
-
+            
+            //if (!passwordBaru.matches(".*[0-9].*")) {
+            //     pesanValidasi.setText("Password harus memiliki angka.");
+            //     return;
+            // }
             pesanValidasi.setText(" "); // validasi meminta persetujuan sebelum mengirim perubahan ke database
             Object[] opsi = {"Kembali", "Kirim"};
             int pilihan = JOptionPane.showOptionDialog(dialog, "Ubah password?",
