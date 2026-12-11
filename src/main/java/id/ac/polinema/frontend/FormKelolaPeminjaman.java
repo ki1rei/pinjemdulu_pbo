@@ -2,6 +2,7 @@ package id.ac.polinema.frontend;
 
 import id.ac.polinema.backend.Peminjaman;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
@@ -168,6 +169,10 @@ public class FormKelolaPeminjaman extends JPanel {
         JTextField txtTanggal = new JTextField(filterTanggal);
         ((AbstractDocument) txtTanggal.getDocument()).setDocumentFilter(new FormPeminjaman.FilterTanggal());
 
+        JLabel lblPeringatanTgl = new JLabel(" ");
+        lblPeringatanTgl.setForeground(Color.RED);
+        FormPeminjaman.pasangValidasiTanggal(txtTanggal, null, lblPeringatanTgl, true);
+
         JComboBox<String> cmbStatus = new JComboBox<>(new String[]{
             "Semua", "Diajukan", "Disetujui", "Dipinjam", "Ditolak"
         });
@@ -181,16 +186,26 @@ public class FormKelolaPeminjaman extends JPanel {
         panelFilter.add(new JLabel("Status"));
         panelFilter.add(cmbStatus);
 
+        JPanel wrapper = new JPanel(new BorderLayout(8, 8));
+        wrapper.add(panelFilter, BorderLayout.CENTER);
+        wrapper.add(lblPeringatanTgl, BorderLayout.SOUTH);
+
         int hasil = JOptionPane.showConfirmDialog(
                 this,
-                panelFilter,
+                wrapper,
                 "Filter Kelola Peminjaman",
                 JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.PLAIN_MESSAGE);
 
         if (hasil == JOptionPane.OK_OPTION) {
             filterOki = cmbOki.getSelectedItem().toString();
-            filterTanggal = txtTanggal.getText().trim();
+            String rawTanggal = txtTanggal.getText().trim();
+            if (!rawTanggal.isEmpty()) {
+                Date parsed = FormPeminjaman.parseTanggalKetat(rawTanggal);
+                filterTanggal = parsed != null ? parsed.toString() : rawTanggal;
+            } else {
+                filterTanggal = "";
+            }
             filterStatus = cmbStatus.getSelectedItem().toString();
             loadData();
         }

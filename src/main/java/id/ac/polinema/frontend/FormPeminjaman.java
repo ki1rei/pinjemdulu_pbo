@@ -354,10 +354,20 @@ public class FormPeminjaman extends JPanel {
 
     /** Menampilkan peringatan langsung di label jika format tanggal salah, dan merapikan 1 jadi 01 saat keluar fokus. */
     static void pasangValidasiTanggal(JTextField f1, JTextField f2, JLabel lblPeringatan) {
+        pasangValidasiTanggal(f1, f2, lblPeringatan, false);
+    }
+
+    static void pasangValidasiTanggal(
+            JTextField f1, JTextField f2, JLabel lblPeringatan, boolean bolehKosong) {
         DocumentListener dl = new DocumentListener() {
+            private boolean fieldValid(JTextField f) {
+                String teks = f.getText().trim();
+                return (bolehKosong && teks.isEmpty()) || parseTanggalKetat(teks) != null;
+            }
+
             private void cek() {
-                boolean valid1 = parseTanggalKetat(f1.getText()) != null;
-                boolean valid2 = f2 == null || parseTanggalKetat(f2.getText()) != null;
+                boolean valid1 = fieldValid(f1);
+                boolean valid2 = f2 == null || fieldValid(f2);
                 if (!valid1 || !valid2) {
                     lblPeringatan.setText("Format tanggal harus YYYY-MM-DD (contoh: 2026-12-11)");
                 } else {
